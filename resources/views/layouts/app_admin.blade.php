@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title', 'Nama Produk')</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tambahkan Library Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @import route('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+        body { font-family: 'Inter', system-ui, sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-64 bg-white border-r border-gray-200 flex flex-col justify-between shrink-0 shadow-sm">
+            <div>
+                <!-- Logo & Brand -->
+                <div class="h-16 flex items-center px-6 border-b border-gray-100 mb-4 gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center shrink-0">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <span class="font-semibold text-lg tracking-tight">Nama Produk</span>
+                </div>
+
+                <!-- Navigasi Dinamis -->
+                <nav class="px-4 space-y-1.5">
+                    
+                    <!-- Menu Dashboard -->
+                    <a href="{{ route('superadmin.dashboard') }}" 
+                       class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('dashboard*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                            <span>Dashboard</span>
+                        </div>
+                        @if(request()->is('dashboard*'))
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
+                        @endif
+                    </a>
+
+                    <!-- Menu Sekolah -->
+                    <a href="{{ route('superadmin.sekolah') }}" 
+                       class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('sekolah*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="school" class="w-5 h-5"></i>
+                            <span>Sekolah</span>
+                        </div>
+                        @if(request()->is('sekolah*'))
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
+                        @endif
+                    </a>
+
+                    <!-- Menu Admin Sekolah -->
+                    <a href="#" 
+                    class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('admin-sekolah*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        <div class="flex items-center gap-3">
+                            <!-- Icon diubah menjadi user-cog -->
+                            <i data-lucide="user-cog" class="w-5 h-5"></i>
+                            <span>Admin Sekolah</span>
+                        </div>
+                        @if(request()->is('admin-sekolah*'))
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
+                        @endif
+                    </a>
+
+                    <!-- Menu Perangkat -->
+                    <a href="#" 
+                       class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('perangkat*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="cpu" class="w-5 h-5"></i>
+                            <span>Perangkat</span>
+                        </div>
+                        @if(request()->is('perangkat*'))
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
+                        @endif
+                    </a>
+
+                    <!-- Menu Langganan -->
+                    <a href="#" 
+                       class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('langganan*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="receipt" class="w-5 h-5"></i>
+                            <span>Langganan</span>
+                        </div>
+                        @if(request()->is('langganan*'))
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
+                        @endif
+                    </a>
+
+                    <!-- Menu Log Sistem -->
+                    <a href="{{ route('superadmin.log') }}" 
+                       class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('log*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="activity" class="w-5 h-5"></i>
+                            <span>Log Sistem</span>
+                        </div>
+                        @if(request()->is('log*'))
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
+                        @endif
+                    </a>
+
+                    <!-- Menu Pengaturan -->
+                    <a href="{{ route('superadmin.pengaturan') }}" 
+                       class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('pengaturan*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="settings" class="w-5 h-5"></i>
+                            <span>Pengaturan</span>
+                        </div>
+                        @if(request()->is('pengaturan*'))
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
+                        @endif
+                    </a>
+                </nav>
+            </div>
+
+        <!-- Logout -->
+        <div class="p-4 border-t border-gray-100 bg-gray-50/50">
+            <form action="{{ route('logout') }}" method="POST">
+                @csrf
+
+                <button type="submit"
+                    class="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition duration-200">
+
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    LOGOUT
+
+                </button>
+            </form>
+        </div>
+        </aside>
+
+        <!-- KONTEN UTAMA -->
+        <main class="flex-1 overflow-y-auto p-8">
+            @yield('content')
+        </main>
+    </div>
+
+    <!-- Script inisialisasi icon lucide -->
+    <script>
+      lucide.createIcons();
+    </script>
+</body>
+</html>
