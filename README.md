@@ -1,58 +1,148 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🏫 Sistem Informasi Absensi Sekolah Berbasis RFID
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web manajemen kehadiran siswa berbasis **Laravel** yang terintegrasi dengan teknologi kartu **RFID**. Sistem ini dirancang untuk mendukung arsitektur *multi-tenant* (banyak sekolah dalam satu platform) dengan pemisahan hak akses antara **Superadmin** dan **Admin Sekolah**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## ✨ Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 1. Multi-Role & Multi-Sekolah (Multi-Tenant)
+- **Superadmin**: Mengelola data induk sekolah, manajemen akun Admin Sekolah, pengaturan global, dan pemantauan log aktivitas sistem.
+- **Admin Sekolah**: Mengelola operasional harian spesifik untuk sekolah masing-masing (data siswa, guru, kelas, kartu RFID, validasi izin, hingga cetak laporan).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 2. Manajemen Data Master Akademik
+- **Profil Sekolah**: Pengaturan identitas sekolah (NPSN, Nama Sekolah, Logo, dan Alamat).
+- **Manajemen Jurusan & Kelas**: Pengelompokan kompetensi keahlian (contoh: RPL, TKJ, DKV, AKL, TKRO) serta pengelolaan rombongan belajar dan wali kelas.
+- **Manajemen Data Guru**: Pencatatan data pendidik beserta status kepegawaian (PNS, PPPK, dll.).
+- **Manajemen Data Siswa & Orang Tua**: Pendataan profil lengkap siswa (NIS, NISN, kontak) yang terelasi langsung dengan data orang tua/wali.
 
-## Learning Laravel
+### 3. Integrasi Kartu RFID & Absensi Real-Time
+- **Manajemen Kartu RFID**: Registrasi kode unik kartu RFID (`rfid_code`), pelacakan status kartu (`aktif`, `hilang`, `belum_dipasangkan`), serta pemasangan kartu ke profil siswa.
+- **Pencatatan Kehadiran**: Rekam waktu kehadiran siswa secara otomatis berdasarkan pemindaian kartu RFID pada anggota kelas aktif.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### 4. Pengajuan & Validasi Perizinan
+- Pengelolaan ketidakhadiran siswa dengan kategori **Sakit**, **Izin**, **Dispensasi**, dan **Alpha**.
+- Dukungan unggah bukti dokumen (surat dokter/surat keterangan) serta alur persetujuan (`Pending`, `Disetujui`, `Ditolak`) oleh Admin Sekolah.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 5. Dashboard & Laporan Rekapitulasi
+- **Dashboard Analitik**: Ringkasan statistik kehadiran harian dan aktivitas sekolah.
+- **Laporan Absensi**: Rekapitulasi data kehadiran dan ketidakhadiran siswa berdasarkan periode dan kelas.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+---
 
-## Agentic Development
+## 🛠️ Teknologi yang Digunakan
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+- **Backend**: PHP 8.2+ & Laravel Framework
+- **Frontend**: Blade Templating Engine, Tailwind CSS, Vite
+- **Database**: MySQL 8.0+
+- **Testing**: PHPUnit
 
-```bash
-composer require laravel/boost --dev
+---
 
-php artisan boost:install
+## 🗄️ Struktur Database
+
+Database utama (`absensi_`) menggunakan *engine* InnoDB dengan relasi integritas referensial (*Foreign Keys*). Berikut adalah ringkasan tabel utamanya:
+
+| Nama Tabel | Deskripsi |
+| :--- | :--- |
+| `users` & `admin` | Menyimpan kredensial autentikasi pengguna beserta peran (`super_admin` / `admin_sekolah`) dan relasi ke sekolah. |
+| `sekolah` | Menyimpan informasi profil instansi sekolah (`nama_sekolah`, `npsn`, `logo`, `alamat_sekolah`). |
+| `guru` | Data tenaga pengajar beserta NIP, kontak, dan status kepegawaian. |
+| `jurusan` | Daftar kompetensi keahlian/jurusan yang tersedia di sekolah. |
+| `kelas` | Daftar kelas berdasarkan tingkat (`X`, `XI`, `XII`) dan tahun angkatan. |
+| `orang_tua` | Data kontak dan alamat orang tua/wali siswa. |
+| `siswa` | Data induk siswa yang terhubung dengan `sekolah`, `orang_tua`, dan `rfid_code`. |
+| `anggota_kelas` | Tabel relasi (*pivot*) yang menghubungkan `siswa`, `kelas`, `jurusan`, `guru` (wali kelas), dan `sekolah`. |
+| `kartu_rfid` | Inventaris nomor seri kartu RFID beserta status penggunaannya. |
+| `absensi` | Log transaksi waktu kehadiran (`waktu_absensi`) yang merujuk pada `id_anggota_kelas`. |
+| `izin` | Data pengajuan izin/sakit/dispensasi siswa beserta path file dokumen dan status persetujuan. |
+
+---
+
+## 📂 Struktur Direktori Penting
+
+```text
+Absensi-1.0-main/
+├── app/
+│   ├── Enums/Role.php                  # Definisi Role pengguna
+│   ├── Http/
+│   │   ├── Controllers/                # Logika bisnis (Absensi, Siswa, Guru, Kelas, RFID, Izin, Laporan)
+│   │   │   └── Superadmin/             # Controller khusus manajemen admin sekolah
+│   │   └── Middleware/RoleMiddleware.php # Proteksi hak akses berbasis role
+│   └── Models/                         # Model Eloquent untuk setiap tabel database
+├── database/
+│   ├── migrations/                     # Skema migrasi bawaan Laravel & pembaruan tabel
+│   └── seeders/                        # Seeder awal (SuperAdminSeeder)
+├── resources/views/
+│   ├── admin/                          # Antarmuka dashboard & manajemen untuk Admin Sekolah
+│   ├── auth/                           # Halaman Login & Register
+│   ├── layouts/                        # Template layout utama (app, app_admin, auth)
+│   └── superadmin/                     # Antarmuka manajemen untuk Superadmin
+└── routes/web.php                      # Definisi seluruh rute aplikasi web
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## 🚀 Panduan Instalasi & Konfigurasi
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Ikuti langkah-langkah berikut untuk menjalankan proyek ini di lingkungan lokal (*local development*):
 
-## Code of Conduct
+### 1. Prasyarat Sistem
+- PHP >= 8.2
+- Composer
+- Node.js & NPM
+- MySQL / MariaDB
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 2. Clone & Instal Dependensi
+Ekstrak proyek atau masuk ke direktori proyek, lalu instal dependensi PHP dan JavaScript:
+```bash
+cd Absensi-1.0-main
+composer install
+npm install
+```
 
-## Security Vulnerabilities
+### 3. Konfigurasi Environment
+Salin file `.env.example` menjadi `.env` dan buat *application key*:
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Buka file `.env` dan sesuaikan konfigurasi koneksi database Anda:
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=absensi_
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-## License
+### 4. Import Database
+Karena skema tabel utama tersedia dalam file dump SQL, silakan buat database baru bernama `absensi_` di MySQL/phpMyAdmin, lalu impor file `absensi_ (1).sql` ke dalam database tersebut.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+*(Opsional)* Buat *symbolic link* untuk penyimpanan file publik (seperti bukti dokumen izin dan logo sekolah):
+```bash
+php artisan storage:link
+```
+
+### 5. Kompilasi Aset & Jalankan Server
+Jalankan kompilasi aset frontend dan server lokal Laravel:
+```bash
+npm run build
+php artisan serve
+```
+Aplikasi dapat diakses melalui browser di alamat: `http://127.0.0.1:8000`
+
+---
+
+## 🔑 Akun Default (Berdasarkan Data Awal SQL)
+
+Berikut adalah akun yang tersedia pada tabel `users` di dalam dump database untuk keperluan pengujian:
+
+| Peran (Role) | Email | Password Default | Keterangan |
+| :--- | :--- | :--- | :--- |
+| **Super Admin** | `superadmin@gmail.com` | `password` *(sesuaikan dengan hash/seeder)* | Akses penuh manajemen sekolah & sistem |
+| **Admin Sekolah** | `adis@gmail.com` | `password` *(sesuaikan dengan hash/seeder)* | Akses untuk admin khusus 1 sekolah  |
+
+> **Catatan Keamanan:** Segera ubah kata sandi default dan pastikan konfigurasi `APP_DEBUG=false` sebelum menerapkan aplikasi ke lingkungan produksi (*production*).
