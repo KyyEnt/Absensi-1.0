@@ -113,13 +113,13 @@ Buka file `.env` dan sesuaikan konfigurasi koneksi database Anda:
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=absensi_
+DB_DATABASE=absensi
 DB_USERNAME=root
 DB_PASSWORD=
 ```
 
 ### 4. Import Database
-Karena skema tabel utama tersedia dalam file dump SQL, silakan buat database baru bernama `absensi_` di MySQL/phpMyAdmin, lalu impor file `absensi_ (1).sql` ke dalam database tersebut.
+Karena skema tabel utama tersedia dalam file dump SQL, silakan buat database baru bernama `absensi` di MySQL/phpMyAdmin, lalu impor file `absensi.sql` ke dalam database tersebut.
 
 *(Opsional)* Buat *symbolic link* untuk penyimpanan file publik (seperti bukti dokumen izin dan logo sekolah):
 ```bash
