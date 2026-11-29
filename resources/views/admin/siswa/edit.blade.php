@@ -97,11 +97,29 @@
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
                     </div>
 
-                    <!-- Kode RFID -->
+                    <!-- Kode RFID (Dropdown dari kartu_rfid yang tersedia + kartu milik siswa saat ini) -->
                     <div>
+                        @php
+                            $selectedRfid = old('rfid_code', $siswa->rfid_code ?? '');
+                        @endphp
                         <label for="rfid_code" class="block text-sm font-medium text-gray-700 mb-1.5">Kode RFID</label>
-                        <input type="text" id="rfid_code" name="rfid_code" value="{{ old('rfid_code', $siswa->rfid_code ?? '') }}"
+                        <select id="rfid_code" name="rfid_code"
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
+                            <option value="">-- Belum Dipasangkan / Kosongkan --</option>
+                            @if(isset($rfidList))
+                                @foreach($rfidList as $rfid)
+                                    <option value="{{ $rfid->rfid_code }}" {{ $selectedRfid == $rfid->rfid_code ? 'selected' : '' }}>
+                                        {{ $rfid->rfid_code }}
+                                        @if(!empty($siswa->rfid_code) && $rfid->rfid_code === $siswa->rfid_code)
+                                            (Terpasang)
+                                        @endif
+                                    </option>
+                                @endforeach
+                            @endif
+                            @if(!empty($selectedRfid) && (!isset($rfidList) || !$rfidList->contains('rfid_code', $selectedRfid)))
+                                <option value="{{ $selectedRfid }}" selected>{{ $selectedRfid }}</option>
+                            @endif
+                        </select>
                     </div>
 
                     <!-- Kelas -->

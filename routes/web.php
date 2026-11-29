@@ -1,12 +1,18 @@
 <?php
 
 use App\Http\Controllers\AbsensiController;
+use App\Http\Controllers\Superadmin\AdminSekolahController; // <-- tambahkan ini
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GuruController;
+use App\Http\Controllers\IzinController;
 use App\Http\Controllers\KartuRFIDController;
 use App\Http\Controllers\KelasController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\ProfilSekolahController;
 use App\Http\Controllers\SiswaController;
+use App\Http\Controllers\JurusanController;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('beranda'))->name('beranda');
@@ -29,13 +35,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/profil-sekolah', [ProfilSekolahController::class, 'index'])->name('admin.profil-sekolah');
         Route::put('/profil-sekolah', [ProfilSekolahController::class, 'update'])->name('admin.profil-sekolah.update');
 
-        // Ubah nama rute di bawah ini agar sesuai dengan pemanggilan di app.blade.php
+        // Absensi
         Route::get('/absensi', [AbsensiController::class, 'index'])->name('admin.absensi');
 
+        // Kartu RFID
         Route::get('/kartu', [KartuRFIDController::class, 'index'])->name('admin.kartu-rfid');
         Route::post('/kartu/simpan', [KartuRFIDController::class, 'simpanRFID'])->name('admin.kartu.simpan');
 
-        Route::get('/laporan', function () { return view('admin.Laporan.index'); })->name('admin.laporan');
+        // Laporan
+        Route::get('/laporan', [LaporanController::class, 'index'])->name('admin.laporan');
 
         // Kelas (export & store harus didaftarkan sebelum /kelas/{id})
         Route::get('/kelas', [KelasController::class, 'index'])->name('admin.kelas');
@@ -44,20 +52,38 @@ Route::middleware('auth')->group(function () {
         Route::get('/kelas/{id}', [KelasController::class, 'show'])->whereNumber('id')->name('admin.kelas.show');
         Route::get('/kelasv2', fn () => redirect()->route('admin.kelas'))->name('admin.kelasv2');
 
-        // Siswa CRUD
+        // Jurusan (dikelola dari halaman Kelas)
+        Route::post('/jurusan', [JurusanController::class, 'store'])->name('admin.jurusan.store');
+        Route::put('/jurusan/{id}', [JurusanController::class, 'update'])->whereNumber('id')->name('admin.jurusan.update');
+        Route::delete('/jurusan/{id}', [JurusanController::class, 'destroy'])->whereNumber('id')->name('admin.jurusan.destroy');
+
+        Route::get('/guru', [GuruController::class, 'index'])->name('admin.guru.index');
+        Route::post('/guru', [GuruController::class, 'store'])->name('admin.guru.store');
+        Route::put('/guru/{id}', [GuruController::class, 'update'])->whereNumber('id')->name('admin.guru.update');
+        Route::delete('/guru/{id}', [GuruController::class, 'destroy'])->whereNumber('id')->name('admin.guru.destroy');
+        Route::post('/guru/wali-kelas', [GuruController::class, 'assignWaliKelas'])->name('admin.guru.wali-kelas');
+
+        Route::get('/izin', [IzinController::class, 'index'])->name('admin.izin.index');
+        Route::post('/izin', [IzinController::class, 'store'])->name('admin.izin.store');
+        Route::patch('/izin/{id}/status', [IzinController::class, 'updateStatus'])->whereNumber('id')->name('admin.izin.status');
+        Route::delete('/izin/{id}', [IzinController::class, 'destroy'])->whereNumber('id')->name('admin.izin.destroy');
+
+        // Siswa CRUD (create harus sebelum /siswa/{id})
         Route::get('/siswa', [SiswaController::class, 'index'])->name('admin.siswa');
         Route::get('/siswa/create', [SiswaController::class, 'create'])->name('admin.siswa.create');
         Route::post('/siswa', [SiswaController::class, 'store'])->name('admin.siswa.store');
-        Route::get('/siswa/{id}', [SiswaController::class, 'show'])->name('admin.siswa.show');
-        Route::get('/siswa/{id}/edit', [SiswaController::class, 'edit'])->name('admin.siswa.edit');
-        Route::put('/siswa/{id}', [SiswaController::class, 'update'])->name('admin.siswa.update');
-        Route::delete('/siswa/{id}', [SiswaController::class, 'destroy'])->name('admin.siswa.destroy');
+        Route::get('/siswa/{id}', [SiswaController::class, 'show'])->whereNumber('id')->name('admin.siswa.show');
+        Route::get('/siswa/{id}/edit', [SiswaController::class, 'edit'])->whereNumber('id')->name('admin.siswa.edit');
+        Route::put('/siswa/{id}', [SiswaController::class, 'update'])->whereNumber('id')->name('admin.siswa.update');
+        Route::delete('/siswa/{id}', [SiswaController::class, 'destroy'])->whereNumber('id')->name('admin.siswa.destroy');
     });
 
     Route::middleware('role:super_admin')->prefix('superadmin')->group(function () {
-        Route::get('/dashboard', function () { return view('superadmin.dashboard'); })->name('superadmin.dashboard');
-        Route::get('/sekolah', function () { return view('superadmin.sekolah.index'); })->name('superadmin.sekolah');
-        Route::get('/pengaturan', function () { return view('superadmin.pengaturan.index'); })->name('superadmin.pengaturan');
-        Route::get('/log', function () { return view('superadmin.log.index'); })->name('superadmin.log');
+        Route::get('/dashboard', fn () => view('superadmin.dashboard'))->name('superadmin.dashboard');
+        Route::get('/sekolah', fn () => view('superadmin.sekolah.index'))->name('superadmin.sekolah');
+        Route::get('/admin-sekolah', [AdminSekolahController::class, 'index'])->name('superadmin.admin-sekolah');
+        Route::post('/admin-sekolah', [AdminSekolahController::class, 'store'])->name('superadmin.admin-sekolah.store');
+        Route::get('/pengaturan', fn () => view('superadmin.pengaturan.index'))->name('superadmin.pengaturan');
+        Route::get('/log', fn () => view('superadmin.log.index'))->name('superadmin.log');
     });
 });

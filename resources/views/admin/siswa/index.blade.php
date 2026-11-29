@@ -3,55 +3,43 @@
 @section('title', 'Data Siswa - Absensi Sekolah')
 
 @section('content')
-    <!-- 3. Area Konten Utama: Judul & Breadcrumb -->
     <div class="mb-6">
         <h1 class="text-2xl font-semibold text-gray-900 mb-1">Data Siswa</h1>
         <p class="text-sm text-gray-500 mb-1">Dashboard / Siswa</p>
         <p class="text-sm text-gray-600">Kelola data siswa yang terdaftar di sekolah</p>
     </div>
 
-    <!-- Contoh Notifikasi Sukses -->
     @if(session('success'))
-        <div class="mb-6 p-4 bg-green-50 border border-green-200 text-green-700 rounded-xl text-sm flex items-center justify-between" id="staticAlert">
+        <div class="mb-6 p-4 bg-green-50 border border-green-200 text-green-700 rounded-xl text-sm flex items-center justify-between" id="successAlert">
             <span>{{ session('success') }}</span>
-            <button onclick="document.getElementById('staticAlert').classList.add('hidden')" class="text-green-700 hover:text-green-900 font-bold">&times;</button>
-        </div>
-    @else
-        <div class="mb-6 p-4 bg-green-50 border border-green-200 text-green-700 rounded-xl text-sm flex items-center justify-between hidden" id="staticAlert">
-            <span>Data siswa berhasil ditambahkan!</span>
-            <button onclick="document.getElementById('staticAlert').classList.add('hidden')" class="text-green-700 hover:text-green-900 font-bold">&times;</button>
+            <button type="button" onclick="document.getElementById('successAlert').classList.add('hidden')" class="text-green-700 hover:text-green-900 font-bold">&times;</button>
         </div>
     @endif
 
-    <!-- Container Utama Card -->
     <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
-        
-        <!-- 4. Bagian Pencarian dan Filter -->
+
         <div class="p-4 border-b border-gray-200 bg-gray-50 flex gap-4 flex-wrap items-center justify-between">
             <form action="{{ url()->current() }}" method="GET" class="w-full flex gap-4 flex-wrap items-center flex-1">
-                
-                <!-- Kolom Pencarian -->
+
                 <div class="flex-1 min-w-[240px]">
-                    <input type="text" name="search" value="{{ $search ?? request('search') }}" placeholder="Cari nama siswa atau NIS..." class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
+                    <input type="text"
+                           name="search"
+                           value="{{ $search ?? request('search') }}"
+                           placeholder="Cari nama siswa, NIS, NISN, atau RFID..."
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
                 </div>
 
-                <!-- Dropdown Filter Kelas -->
                 <div>
                     <select name="kelas" class="px-4 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
                         <option value="">Semua Kelas</option>
-                        @if(isset($daftarKelas) && $daftarKelas->isNotEmpty())
-                            @foreach($daftarKelas as $namaKelas)
-                                <option value="{{ $namaKelas }}" {{ ($kelas ?? request('kelas')) == $namaKelas ? 'selected' : '' }}>{{ $namaKelas }}</option>
-                            @endforeach
-                        @else
-                            <option value="10-A" {{ ($kelas ?? request('kelas')) == '10-A' ? 'selected' : '' }}>10-A</option>
-                            <option value="11-B" {{ ($kelas ?? request('kelas')) == '11-B' ? 'selected' : '' }}>11-B</option>
-                            <option value="12-C" {{ ($kelas ?? request('kelas')) == '12-C' ? 'selected' : '' }}>12-C</option>
-                        @endif
+                        @foreach(($daftarKelas ?? collect()) as $namaKelas)
+                            <option value="{{ $namaKelas }}" {{ ($kelas ?? request('kelas')) == $namaKelas ? 'selected' : '' }}>
+                                {{ $namaKelas }}
+                            </option>
+                        @endforeach
                     </select>
                 </div>
 
-                <!-- Dropdown Filter Status -->
                 <div>
                     <select name="status" class="px-4 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
                         <option value="">Semua Status</option>
@@ -60,11 +48,11 @@
                     </select>
                 </div>
 
-                <!-- Tombol Submit Filter -->
-                <button type="submit" class="px-4 py-2 bg-gray-100 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200 transition">Filter</button>
+                <button type="submit" class="px-4 py-2 bg-gray-100 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200 transition">
+                    Filter
+                </button>
             </form>
 
-            <!-- Tombol Tambah Siswa -->
             <div class="mt-4 w-full md:w-auto md:mt-0">
                 <a href="{{ route('admin.siswa.create') }}" class="px-4 py-2 bg-[#2563EB] text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2 whitespace-nowrap">
                     + Tambah Siswa
@@ -72,7 +60,6 @@
             </div>
         </div>
 
-        <!-- 5. Tabel Data Siswa -->
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
                 <thead class="bg-gray-50 border-b border-gray-200">
@@ -130,7 +117,6 @@
             </table>
         </div>
 
-        <!-- 6. Bagian Bawah Tabel (Pagination & Info) -->
         <div class="p-4 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-600">
             <div>
                 @if($siswa->total() > 0)
@@ -139,11 +125,9 @@
                     Menampilkan 0 dari 0 data siswa
                 @endif
             </div>
-            
-            <!-- Paginasi dengan Gaya UI Sama -->
+
             @if($siswa->hasPages())
                 <div class="flex items-center gap-1">
-                    {{-- Tombol Sebelumnya --}}
                     @if($siswa->onFirstPage())
                         <button type="button" disabled class="px-3 py-1.5 border border-gray-300 rounded-md text-gray-400 bg-gray-50 cursor-not-allowed">
                             Sebelumnya
@@ -154,7 +138,6 @@
                         </a>
                     @endif
 
-                    {{-- Nomor Halaman --}}
                     @for($page = 1; $page <= $siswa->lastPage(); $page++)
                         @if($page == $siswa->currentPage())
                             <button type="button" class="px-3 py-1.5 border border-[#2563EB] bg-[#2563EB] text-white rounded-md font-medium">
@@ -169,7 +152,6 @@
                         @endif
                     @endfor
 
-                    {{-- Tombol Selanjutnya --}}
                     @if($siswa->hasMorePages())
                         <a href="{{ $siswa->nextPageUrl() }}" class="px-3 py-1.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 rounded-md">
                             Selanjutnya

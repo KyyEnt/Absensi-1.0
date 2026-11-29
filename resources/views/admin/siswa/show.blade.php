@@ -48,7 +48,9 @@
                 </div>
                 <div>
                     <dt class="text-gray-500 mb-1">Tanggal Lahir</dt>
-                    <dd class="font-medium text-gray-900">{{ $siswa->tgl_lahir ?? '-' }}</dd>
+                    <dd class="font-medium text-gray-900">
+                        {{ !empty($siswa->tgl_lahir) ? \Carbon\Carbon::parse($siswa->tgl_lahir)->translatedFormat('d F Y') : '-' }}
+                    </dd>
                 </div>
                 <div>
                     <dt class="text-gray-500 mb-1">Kelas</dt>

@@ -3,6 +3,14 @@
 @section('title', 'Profil Sekolah - AbsensiRFID')
 
 @section('content')
+@php
+    $logoUrl = !empty($sekolah?->logo)
+        ? (\Illuminate\Support\Str::startsWith($sekolah->logo, ['http://', 'https://', '/'])
+            ? $sekolah->logo
+            : asset('storage/' . ltrim($sekolah->logo, '/')))
+        : null;
+@endphp
+
 <div class="max-w-7xl mx-auto w-full">
 
     <!-- Header & Action Buttons -->
@@ -101,15 +109,21 @@
         <div class="bg-white border border-gray-200 rounded-xl shadow-sm p-6 flex flex-col justify-between">
             <div>
                 <div class="flex items-center gap-4 pb-5 border-b border-gray-100">
-                    <div class="w-14 h-14 rounded-xl bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center shrink-0">
-                        <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+                    <div class="w-14 h-14 rounded-xl bg-[#2563EB]/10 text-[#2563EB] border border-gray-200/80 flex items-center justify-center shrink-0 overflow-hidden">
+                        <img id="cardLogoImg"
+                             src="{{ $logoUrl ?? '' }}"
+                             alt="Logo Sekolah"
+                             class="w-full h-full object-contain p-1 {{ $logoUrl ? '' : 'hidden' }}">
+                        <i id="cardLogoIcon"
+                           data-lucide="graduation-cap"
+                           class="w-7 h-7 {{ $logoUrl ? 'hidden' : '' }}"></i>
                     </div>
                     <div class="min-w-0">
                         <span class="inline-block px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-blue-50 text-[#2563EB] mb-1">
                             ID Sekolah: #{{ $sekolah->id_sekolah ?? '-' }}
                         </span>
                         <h2 id="previewNamaSekolah" class="text-lg font-bold text-gray-900 truncate">
-                            {{ $sekolah->nama_sekolah ?? 'SMK Negeri 3 Metro' }}
+                            {{ $sekolah->nama_sekolah ?? 'Nama Sekolah Belum Diatur' }}
                         </h2>
                         <p id="previewNpsn" class="text-xs text-gray-500 mt-0.5">
                             NPSN: {{ $sekolah->npsn ?? '-' }}
@@ -139,9 +153,45 @@
                 <h2 class="text-sm font-bold text-gray-800 uppercase tracking-wider">Informasi Dasar Sekolah</h2>
             </div>
 
-            <form id="formProfilSekolah" action="{{ route('admin.profil-sekolah.update') }}" method="POST" class="p-6 space-y-5">
+            <form id="formProfilSekolah"
+                  action="{{ route('admin.profil-sekolah.update') }}"
+                  method="POST"
+                  enctype="multipart/form-data"
+                  class="p-6 space-y-5">
                 @csrf
                 @method('PUT')
+
+                <!-- Input Logo Sekolah (Rapi dengan Pratinjau) -->
+                <div>
+                    <label for="logo" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Logo Sekolah
+                    </label>
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-xl bg-gray-50 border border-dashed border-gray-300">
+                        <div class="w-16 h-16 rounded-xl bg-white border border-gray-200 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+                            <img id="formLogoPreview"
+                                 src="{{ $logoUrl ?? '' }}"
+                                 alt="Pratinjau Logo"
+                                 class="w-full h-full object-contain p-1 {{ $logoUrl ? '' : 'hidden' }}">
+                            <i id="formLogoPlaceholder"
+                               data-lucide="image-plus"
+                               class="w-6 h-6 text-gray-400 {{ $logoUrl ? 'hidden' : '' }}"></i>
+                        </div>
+
+                        <div class="flex-1 min-w-0 space-y-1.5">
+                            <input type="file"
+                                   id="logo"
+                                   name="logo"
+                                   accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                   class="block w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border file:border-gray-300 file:text-xs file:font-semibold file:bg-white file:text-gray-700 hover:file:bg-gray-100 file:cursor-pointer cursor-pointer">
+                            <p id="logoFileName" class="text-xs text-gray-500 truncate">
+                                Format PNG, JPG, WEBP, atau SVG (maks. 2 MB).
+                            </p>
+                        </div>
+                    </div>
+                    @error('logo')
+                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
 
                 <div>
                     <label for="nama_sekolah" class="block text-sm font-semibold text-gray-700 mb-1.5">
@@ -213,10 +263,17 @@
         const inputNama = document.getElementById('nama_sekolah');
         const inputNpsn = document.getElementById('npsn');
         const inputAlamat = document.getElementById('alamat_sekolah');
+        const inputLogo = document.getElementById('logo');
 
         const previewNama = document.getElementById('previewNamaSekolah');
         const previewNpsn = document.getElementById('previewNpsn');
         const previewAlamat = document.getElementById('previewAlamatSekolah');
+
+        const cardLogoImg = document.getElementById('cardLogoImg');
+        const cardLogoIcon = document.getElementById('cardLogoIcon');
+        const formLogoPreview = document.getElementById('formLogoPreview');
+        const formLogoPlaceholder = document.getElementById('formLogoPlaceholder');
+        const logoFileName = document.getElementById('logoFileName');
 
         if (inputNama && previewNama) {
             inputNama.addEventListener('input', function () {
@@ -233,6 +290,45 @@
         if (inputAlamat && previewAlamat) {
             inputAlamat.addEventListener('input', function () {
                 previewAlamat.textContent = this.value.trim() || 'Alamat sekolah belum diatur.';
+            });
+        }
+
+        if (inputLogo) {
+            let objectUrl = null;
+
+            inputLogo.addEventListener('change', function () {
+                const file = this.files && this.files[0];
+
+                if (objectUrl) {
+                    URL.revokeObjectURL(objectUrl);
+                    objectUrl = null;
+                }
+
+                if (!file) {
+                    return;
+                }
+
+                objectUrl = URL.createObjectURL(file);
+
+                if (formLogoPreview) {
+                    formLogoPreview.src = objectUrl;
+                    formLogoPreview.classList.remove('hidden');
+                }
+                if (formLogoPlaceholder) {
+                    formLogoPlaceholder.classList.add('hidden');
+                }
+
+                if (cardLogoImg) {
+                    cardLogoImg.src = objectUrl;
+                    cardLogoImg.classList.remove('hidden');
+                }
+                if (cardLogoIcon) {
+                    cardLogoIcon.classList.add('hidden');
+                }
+
+                if (logoFileName) {
+                    logoFileName.textContent = 'File dipilih: ' + file.name;
+                }
             });
         }
     });

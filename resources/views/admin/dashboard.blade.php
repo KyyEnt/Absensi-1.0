@@ -6,31 +6,45 @@
     <div class="flex justify-between items-end mb-6">
         <div>
             <h1 class="text-2xl font-semibold">Dashboard Kehadiran</h1>
-            <p class="text-sm text-gray-500 mt-1">{{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }} - Data real-time</p>
+            <p class="text-sm text-gray-500 mt-1">
+                {{ $referenceDate->translatedFormat('l, d F Y') }} - Data terhubung database
+            </p>
         </div>
         <div class="flex gap-2">
-            <button class="px-4 py-2 bg-[#2563EB] text-white text-sm font-medium rounded-lg shadow-sm">1 Hari</button>
-            <button class="px-4 py-2 bg-white border border-gray-300 text-gray-600 text-sm font-medium rounded-lg hover:bg-gray-50">1 Minggu</button>
-            <button class="px-4 py-2 bg-white border border-gray-300 text-gray-600 text-sm font-medium rounded-lg hover:bg-gray-50">1 Bulan</button>
-            <button class="px-4 py-2 bg-white border border-gray-300 text-gray-600 text-sm font-medium rounded-lg hover:bg-gray-50 ml-2">Ekspor</button>
+            <a href="{{ request()->fullUrlWithQuery(['periode' => '1d']) }}"
+               class="px-4 py-2 text-sm font-medium rounded-lg shadow-sm {{ $periode === '1d' ? 'bg-[#2563EB] text-white' : 'bg-white border border-gray-300 text-gray-600 hover:bg-gray-50' }}">
+                1 Hari
+            </a>
+            <a href="{{ request()->fullUrlWithQuery(['periode' => '7d']) }}"
+               class="px-4 py-2 text-sm font-medium rounded-lg shadow-sm {{ $periode === '7d' ? 'bg-[#2563EB] text-white' : 'bg-white border border-gray-300 text-gray-600 hover:bg-gray-50' }}">
+                1 Minggu
+            </a>
+            <a href="{{ request()->fullUrlWithQuery(['periode' => '30d']) }}"
+               class="px-4 py-2 text-sm font-medium rounded-lg shadow-sm {{ $periode === '30d' ? 'bg-[#2563EB] text-white' : 'bg-white border border-gray-300 text-gray-600 hover:bg-gray-50' }}">
+                1 Bulan
+            </a>
+            <button type="button" onclick="window.print()"
+                    class="px-4 py-2 bg-white border border-gray-300 text-gray-600 text-sm font-medium rounded-lg hover:bg-gray-50 ml-2">
+                Ekspor
+            </button>
         </div>
     </div>
 
     <div class="grid grid-cols-4 gap-6 mb-6">
         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
-            <p class="text-sm text-gray-500 font-medium">Card Total Siswa</p>
+            <p class="text-sm text-gray-500 font-medium">Total Siswa Aktif</p>
             <p class="text-3xl font-bold mt-2 text-gray-800">{{ $totalSiswa }}</p>
         </div>
         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm border-l-4 border-l-[#16434A]">
-            <p class="text-sm text-gray-500 font-medium">Card Jumlah Hadir</p>
+            <p class="text-sm text-gray-500 font-medium">Jumlah Hadir</p>
             <p class="text-3xl font-bold mt-2 text-[#16434A]">{{ $jumlahHadir }}</p>
         </div>
         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm border-l-4 border-l-[#DC2626]">
-            <p class="text-sm text-gray-500 font-medium">Card Belum Hadir / Alfa</p>
+            <p class="text-sm text-gray-500 font-medium">Belum Hadir / Alfa</p>
             <p class="text-3xl font-bold mt-2 text-[#DC2626]">{{ $belumHadir }}</p>
         </div>
         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm border-l-4 border-l-[#2563EB]">
-            <p class="text-sm text-gray-500 font-medium">Card Izin / Sakit</p>
+            <p class="text-sm text-gray-500 font-medium">Izin / Sakit</p>
             <p class="text-3xl font-bold mt-2 text-[#2563EB]">{{ $jumlahIzin }}</p>
         </div>
     </div>
@@ -46,18 +60,20 @@
         <div class="flex-1 bg-white p-5 border border-gray-200 rounded-xl shadow-sm overflow-y-auto" style="max-height: 330px;">
             <h3 class="text-md font-semibold mb-4">Absen Kelas</h3>
             <div class="space-y-4">
-                <div>
-                    <div class="flex justify-between text-sm mb-1"><span>X RPL 1</span> <span class="font-medium">95%</span></div>
-                    <div class="w-full bg-gray-200 rounded-full h-2"><div class="bg-[#16434A] h-2 rounded-full" style="width: 95%"></div></div>
-                </div>
-                <div>
-                    <div class="flex justify-between text-sm mb-1"><span>XI TKJ 1</span> <span class="font-medium">88%</span></div>
-                    <div class="w-full bg-gray-200 rounded-full h-2"><div class="bg-[#16434A] h-2 rounded-full" style="width: 88%"></div></div>
-                </div>
-                <div>
-                    <div class="flex justify-between text-sm mb-1"><span>XII AKL 2</span> <span class="font-medium">70%</span></div>
-                    <div class="w-full bg-gray-200 rounded-full h-2"><div class="bg-[#DC2626] h-2 rounded-full" style="width: 70%"></div></div>
-                </div>
+                @forelse($rekapKelas as $item)
+                    <div>
+                        <div class="flex justify-between text-sm mb-1">
+                            <span>{{ $item['nama_kelas'] }}</span>
+                            <span class="font-medium">{{ $item['hadir'] }} / {{ $item['total'] }} siswa</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="{{ $item['hadir'] < $item['total'] ? 'bg-[#DC2626]' : 'bg-[#16434A]' }} h-2 rounded-full"
+                                 style="width: {{ $item['rasio_lebar'] }}%"></div>
+                        </div>
+                    </div>
+                @empty
+                    <p class="text-sm text-gray-500">Belum ada data kelas untuk sekolah ini.</p>
+                @endforelse
             </div>
         </div>
     </div>
@@ -69,7 +85,7 @@
                 Live Absen Kehadiran
             </h3>
         </div>
-        
+
         <div class="overflow-y-auto flex-1 p-2">
             <table class="w-full text-left text-sm">
                 <tbody class="divide-y divide-gray-100">
@@ -90,7 +106,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="3" class="px-4 py-8 text-center text-gray-500">Belum ada data tap masuk hari ini.</td>
+                        <td colspan="3" class="px-4 py-8 text-center text-gray-500">Belum ada data tap masuk pada periode ini.</td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -105,10 +121,10 @@
     new Chart(ctx, {
         type: 'line',
         data: {
-            labels: ['06:00', '06:15', '06:30', '06:45', '07:00', '07:15', '07:30'],
+            labels: @json($chartLabels),
             datasets: [{
                 label: 'Kedatangan',
-                data: [20, 10, 25, 30, 10, 20, 5],
+                data: @json($chartValues),
                 borderColor: '#2563EB',
                 backgroundColor: 'rgba(37, 99, 235, 0.1)',
                 borderWidth: 2,

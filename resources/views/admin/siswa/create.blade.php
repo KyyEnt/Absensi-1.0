@@ -96,11 +96,24 @@
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
                     </div>
 
-                    <!-- Kode RFID -->
+                    <!-- Kode RFID (Dropdown dari kartu_rfid yang belum dipasangkan) -->
                     <div>
                         <label for="rfid_code" class="block text-sm font-medium text-gray-700 mb-1.5">Kode RFID</label>
-                        <input type="text" id="rfid_code" name="rfid_code" value="{{ old('rfid_code') }}" placeholder="Scan atau masukkan kode kartu RFID"
+                        <select id="rfid_code" name="rfid_code"
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
+                            <option value="">-- Belum Dipasangkan / Kosongkan --</option>
+                            @if(isset($rfidList))
+                                @foreach($rfidList as $rfid)
+                                    <option value="{{ $rfid->rfid_code }}" {{ old('rfid_code') == $rfid->rfid_code ? 'selected' : '' }}>
+                                        {{ $rfid->rfid_code }}
+                                    </option>
+                                @endforeach
+                            @endif
+                            @if(old('rfid_code') && (!isset($rfidList) || !$rfidList->contains('rfid_code', old('rfid_code'))))
+                                <option value="{{ old('rfid_code') }}" selected>{{ old('rfid_code') }}</option>
+                            @endif
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">Menampilkan kartu RFID berstatus belum dipasangkan.</p>
                     </div>
 
                     <!-- Kelas -->

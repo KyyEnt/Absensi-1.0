@@ -59,14 +59,13 @@
                     </a>
 
                     <!-- Menu Admin Sekolah -->
-                    <a href="#" 
-                    class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('admin-sekolah*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                    <a href="{{ route('superadmin.admin-sekolah') }}" 
+                    class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('superadmin/admin-sekolah*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
                         <div class="flex items-center gap-3">
-                            <!-- Icon diubah menjadi user-cog -->
                             <i data-lucide="user-cog" class="w-5 h-5"></i>
                             <span>Admin Sekolah</span>
                         </div>
-                        @if(request()->is('admin-sekolah*'))
+                        @if(request()->is('superadmin/admin-sekolah*'))
                             <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
                         @endif
                     </a>

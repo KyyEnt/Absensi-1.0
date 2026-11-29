@@ -4,19 +4,27 @@
 
 @section('content')
     <!-- Judul Halaman -->
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-800 uppercase tracking-wide">Absensi Hari Ini</h1>
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800 uppercase tracking-wide">Absensi Harian</h1>
+            <p class="text-sm text-gray-500 mt-1">
+                Tanggal data: {{ \Carbon\Carbon::parse($tanggal)->translatedFormat('l, d F Y') }}
+            </p>
+        </div>
     </div>
 
     <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
-        
+
         <!-- Baris Filter / Pencarian -->
         <div class="p-4 border-b border-gray-200 bg-gray-50">
             <form method="GET" action="{{ route('admin.absensi') }}" class="flex flex-wrap gap-4 items-center">
-                
+
                 <!-- Filter Hari (Tanggal) -->
                 <div>
-                    <input type="date" name="tanggal" value="{{ request('tanggal', date('Y-m-d')) }}" class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
+                    <input type="date"
+                           name="tanggal"
+                           value="{{ $tanggal }}"
+                           class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
                 </div>
 
                 <!-- Filter Kelas -->
@@ -24,7 +32,7 @@
                     <select name="id_kelas" class="px-4 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
                         <option value="">Semua Kelas</option>
                         @foreach($kelasList as $kelas)
-                            <option value="{{ $kelas->id_kelas }}" {{ request('id_kelas') == $kelas->id_kelas ? 'selected' : '' }}>
+                            <option value="{{ $kelas->id_kelas }}" {{ (string) request('id_kelas') === (string) $kelas->id_kelas ? 'selected' : '' }}>
                                 {{ $kelas->nama_kelas }}
                             </option>
                         @endforeach
@@ -36,7 +44,7 @@
                     <select name="id_jurusan" class="px-4 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
                         <option value="">Semua Jurusan</option>
                         @foreach($jurusanList as $jurusan)
-                            <option value="{{ $jurusan->id_jurusan }}" {{ request('id_jurusan') == $jurusan->id_jurusan ? 'selected' : '' }}>
+                            <option value="{{ $jurusan->id_jurusan }}" {{ (string) request('id_jurusan') === (string) $jurusan->id_jurusan ? 'selected' : '' }}>
                                 {{ $jurusan->nama_jurusan }}
                             </option>
                         @endforeach
@@ -45,7 +53,11 @@
 
                 <!-- Search by NIS / Nama -->
                 <div class="flex-1 min-w-[200px]">
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by NIS / Nama..." class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
+                    <input type="text"
+                           name="search"
+                           value="{{ request('search') }}"
+                           placeholder="Search by NIS / Nama..."
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
                 </div>
 
                 <!-- Tombol Cari -->
@@ -74,9 +86,9 @@
                 <tbody class="divide-y divide-gray-200">
                     @forelse($absensiData as $row)
                         @php
-                            // Logika mengambil tap pertama (Masuk) dan tap terakhir (Pulang)
                             $tapMasuk = $row->absensi->first();
                             $tapPulang = $row->absensi->count() > 1 ? $row->absensi->last() : null;
+                            $izinRow = ($izinByAnggota[$row->id_anggota_kelas] ?? collect())->first();
                         @endphp
                         <tr class="hover:bg-gray-50 transition">
                             <td class="px-6 py-4">
@@ -86,33 +98,52 @@
                             <td class="px-6 py-4 text-gray-700">
                                 {{ $row->kelas->nama_kelas ?? '-' }}
                             </td>
-                            
+
                             <!-- Kolom Masuk -->
                             <td class="px-6 py-4 font-mono text-gray-600">
                                 {{ $tapMasuk ? \Carbon\Carbon::parse($tapMasuk->waktu_absensi)->format('H:i') : '--:--' }}
                             </td>
-                            
+
                             <!-- Kolom Pulang -->
                             <td class="px-6 py-4 font-mono text-gray-600">
                                 {{ $tapPulang ? \Carbon\Carbon::parse($tapPulang->waktu_absensi)->format('H:i') : '--:--' }}
                             </td>
-                            
+
                             <!-- Kolom Status -->
                             <td class="px-6 py-4">
                                 @if($tapMasuk)
-                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-[#16434A]/10 text-[#16434A] border border-[#16434A]/20">Hadir</span>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-[#16434A]/10 text-[#16434A] border border-[#16434A]/20">
+                                        Hadir
+                                    </span>
+                                @elseif($izinRow && $izinRow->status_izin === 'Disetujui')
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700 border border-blue-200">
+                                        {{ $izinRow->jenis_izin }}
+                                    </span>
+                                @elseif($izinRow && $izinRow->status_izin === 'Pending')
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
+                                        {{ $izinRow->jenis_izin }} (Pending)
+                                    </span>
                                 @else
-                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700 border border-red-200">Belum Tap</span>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700 border border-red-200">
+                                        Belum Tap
+                                    </span>
                                 @endif
                             </td>
-                            
-                            <!-- Tombol Aksi 3 Titik -->
+
+                            <!-- Tombol Aksi -->
                             <td class="px-4 py-4 text-center">
-                                <button class="text-gray-400 hover:text-gray-800 transition">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-                                    </svg>
-                                </button>
+                                @if($row->siswa)
+                                    <a href="{{ route('admin.siswa.show', $row->siswa->id_siswa) }}"
+                                       title="Lihat Detail Siswa"
+                                       class="inline-flex items-center justify-center text-gray-500 hover:text-gray-900 transition">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                    </a>
+                                @else
+                                    <span class="text-gray-300">-</span>
+                                @endif
                             </td>
                         </tr>
                     @empty

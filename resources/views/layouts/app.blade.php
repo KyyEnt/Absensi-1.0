@@ -67,32 +67,52 @@
                     <i data-lucide="users" class="w-5 h-5"></i>
                     Data Siswa
                 </a>
+                <a href="{{ route('admin.guru.index') }}" class="flex items-center gap-3 px-4 py-2.5 font-medium rounded-lg transition-colors {{ request()->routeIs('admin.guru.index') ? 'bg-[#2563EB] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
+                    <i data-lucide="user-check" class="w-5 h-5"></i>
+                    Data Guru
+                </a>
+                <a href="{{ route('admin.izin.index') }}" class="flex items-center gap-3 px-4 py-2.5 font-medium rounded-lg transition-colors {{ request()->routeIs('admin.izin.index') ? 'bg-[#2563EB] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
+                    <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                    Izin
+                </a>
+
             </nav>
         </div>
 
-        <!-- Bagian Bawah (Info Sekolah & Logout) -->
+<!-- Bagian Bawah (Info Sekolah & Logout) -->
         <div class="p-4 border-t border-gray-200 bg-gray-50/50">
 
             <!-- Kotak Info Sekolah -->
             @php
-            $user = Auth::user();
-            $adminRecord = $user
-            ? \App\Models\Admin::with('sekolah')
-            ->where('username', $user->email)
-            ->orWhere('nama_admin', $user->name)
-            ->first()
-            : null;
+                $user = Auth::user();
+                $sekolah = ($user && $user->id_sekolah)
+                    ? \Illuminate\Support\Facades\DB::table('sekolah')
+                        ->where('id_sekolah', $user->id_sekolah)
+                        ->first()
+                    : null;
 
-            $namaSekolah = $adminRecord?->sekolah?->nama_sekolah
-            ?? \App\Models\Sekolah::value('nama_sekolah')
-            ?? 'SMK Negeri 3 Metro';
+                $namaSekolah = $sekolah?->nama_sekolah ?? 'Belum Terhubung Sekolah';
+                $rawLogo = trim((string) ($sekolah?->logo ?? ''));
+                $logoUrl = $rawLogo !== ''
+                    ? (\Illuminate\Support\Str::startsWith($rawLogo, ['http://', 'https://', '/'])
+                        ? $rawLogo
+                        : asset('storage/' . ltrim($rawLogo, '/')))
+                    : null;
             @endphp
 
             <a href="{{ route('admin.profil-sekolah') }}"
                 class="mb-3 flex items-center p-3 bg-white border border-gray-200 rounded-lg shadow-sm hover:border-[#2563EB] hover:bg-blue-50/30 transition group">
-                <!-- Icon Sekolah -->
-                <div class="w-10 h-10 rounded-md bg-[#2563EB]/10 text-[#2563EB] group-hover:bg-[#2563EB] group-hover:text-white transition flex items-center justify-center shrink-0">
-                    <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                <!-- Logo / Icon Sekolah -->
+                <div class="w-10 h-10 rounded-md bg-[#2563EB]/10 text-[#2563EB] group-hover:bg-[#2563EB] group-hover:text-white transition flex items-center justify-center shrink-0 overflow-hidden">
+                    @if ($logoUrl)
+                        <img src="{{ $logoUrl }}"
+                             alt="Logo {{ $namaSekolah }}"
+                             class="w-full h-full object-contain p-1"
+                             onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                        <i data-lucide="graduation-cap" class="w-5 h-5 hidden"></i>
+                    @else
+                        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                    @endif
                 </div>
 
                 <!-- Nama Sekolah -->
@@ -114,7 +134,6 @@
             </form>
         </div>
     </aside>
-
     <main class="flex-1 overflow-y-auto p-8">
         @yield('content')
     </main>

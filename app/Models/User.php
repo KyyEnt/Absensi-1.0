@@ -12,7 +12,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     // 'role' sengaja TIDAK dimasukkan ke $fillable agar tidak bisa diisi lewat request.
-    protected $fillable = ['name', 'email', 'password'];
+    protected $fillable = ['name', 'email', 'password', 'id_sekolah'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -43,11 +43,11 @@ class User extends Authenticatable
     }
 
     public function dashboardRoute(): string
-{
-    return match ($this->role) {
-        Role::SuperAdmin => 'superadmin.dashboard',
-        Role::Admin => 'admin.dashboard',
-        default => 'beranda',
-    };
-}
+    {
+        return match ($this->role) {
+            Role::SuperAdmin => 'superadmin.dashboard',
+            Role::Admin => 'admin.dashboard',
+            default => 'beranda',
+        };
+    }
 }

@@ -10,6 +10,7 @@
     $labelAlpa = $isHariIni ? 'Belum Hadir' : 'Alpa';
     $adaFilter = filled($filters['id_jurusan'] ?? null) || filled($filters['search'] ?? null);
     $bukaModal = $errors->any() && old('_form') === 'tambah_kelas';
+    $bukaModalJurusan = $errors->has('nama_jurusan') && old('_form') === 'lihat_jurusan';
 @endphp
 <div class="max-w-7xl mx-auto w-full">
 
@@ -40,11 +41,64 @@
         </div>
     @endif
 
+    @if ($errors->has('nama_jurusan'))
+        <div class="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm flex items-center justify-between" id="alertJurusan">
+            <span>{{ $errors->first('nama_jurusan') }}</span>
+            <button type="button" onclick="document.getElementById('alertJurusan').remove()" class="text-red-700 hover:text-red-900 font-bold" aria-label="Tutup">&times;</button>
+        </div>
+    @endif
+
     @if ($isMasaDepan)
         <div class="mb-6 p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm">
             Tanggal ini belum berlangsung, jadi belum ada data kehadiran.
         </div>
     @endif
+
+    <!-- Bagian Tambah Jurusan & Tombol Lihat Jurusan -->
+    <div class="mb-6 bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+            <div>
+                <h2 class="text-sm font-bold text-gray-800 uppercase tracking-wider">Jurusan Sekolah</h2>
+                <p class="text-xs text-gray-500">Tambah jurusan baru agar muncul pada filter jurusan dan penempatan siswa.</p>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+                <span class="text-xs font-semibold text-gray-600">{{ $jurusanList->count() }} jurusan</span>
+                <button type="button"
+                        id="btnLihatJurusan"
+                        class="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-100 active:scale-95 transition cursor-pointer">
+                    Lihat Jurusan
+                </button>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ route('admin.jurusan.store') }}" class="flex flex-col sm:flex-row gap-3">
+            @csrf
+
+            @if ($isSuperAdmin && isset($sekolahList) && $sekolahList->isNotEmpty())
+                <select name="id_sekolah" required
+                        class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">Pilih sekolah</option>
+                    @foreach ($sekolahList as $sekolah)
+                        <option value="{{ $sekolah->id_sekolah }}" @selected(old('id_sekolah') == $sekolah->id_sekolah)>{{ $sekolah->nama_sekolah }}</option>
+                    @endforeach
+                </select>
+            @endif
+
+            <input type="text"
+                   name="nama_jurusan"
+                   value="{{ old('_form') !== 'lihat_jurusan' ? old('nama_jurusan') : '' }}"
+                   maxlength="100"
+                   required
+                   placeholder="Nama jurusan baru, contoh: Rekayasa Perangkat Lunak"
+                   class="flex-1 px-3.5 py-2 text-sm border border-gray-300 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+            <button type="submit"
+                    class="px-4 py-2 bg-[#2563EB] text-white rounded-lg text-sm font-medium hover:bg-blue-700 active:scale-95 shadow-sm transition cursor-pointer shrink-0">
+                + Tambah Jurusan
+            </button>
+        </form>
+    </div>
 
     <!-- Grade Tabs & Filters -->
     <form method="GET" action="{{ route('admin.kelas') }}" id="filterForm" class="mb-8 bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
@@ -63,7 +117,7 @@
             <!-- Filter Tanggal, Jurusan & Urutan -->
             <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
                 <input type="date" name="tanggal" value="{{ $filters['tanggal'] }}" max="{{ now()->toDateString() }}" aria-label="Tanggal rekap"
-                       class="auto-submit text-sm font-medium text-gray-700 bg-gray-50 px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    class="auto-submit text-sm font-medium text-gray-700 bg-gray-50 px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
 
                 <select name="id_jurusan" id="filterJurusan" aria-label="Filter jurusan"
                         class="auto-submit text-sm font-medium text-gray-700 bg-gray-50 px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer max-w-[16rem]">
@@ -176,6 +230,82 @@
     </div>
 </div>
 
+<!-- Modal Lihat Jurusan (Edit & Hapus) -->
+<div id="modalLihatJurusan" class="fixed inset-0 z-50 {{ $bukaModalJurusan ? 'flex' : 'hidden' }} items-center justify-center p-4 bg-gray-900/40"
+     role="dialog" aria-modal="true" aria-labelledby="judulModalLihatJurusan">
+    <div class="w-full max-w-lg bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+            <div>
+                <h2 id="judulModalLihatJurusan" class="text-lg font-semibold text-gray-900">Daftar Jurusan</h2>
+                <p class="text-xs text-gray-500 mt-0.5">Total {{ $jurusanList->count() }} jurusan terdaftar</p>
+            </div>
+            <button type="button" data-tutup-jurusan class="text-gray-400 hover:text-gray-700 text-2xl leading-none cursor-pointer" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="p-6 max-h-[65vh] overflow-y-auto space-y-2.5">
+            @forelse ($jurusanList as $jurusan)
+                <div class="p-3 rounded-lg border border-gray-200 bg-gray-50/70" x-data>
+                    <!-- Mode Tampil -->
+                    <div id="jurusanView-{{ $jurusan->id_jurusan }}" class="flex items-center justify-between gap-3">
+                        <span class="text-sm font-medium text-gray-800">{{ $jurusan->nama_jurusan }}</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button"
+                                    onclick="toggleEditJurusan({{ $jurusan->id_jurusan }}, true)"
+                                    class="px-2.5 py-1 text-xs font-medium bg-white border border-gray-300 rounded-md text-gray-700 hover:bg-gray-100 transition cursor-pointer">
+                                Edit
+                            </button>
+                            <form method="POST"
+                                  action="{{ route('admin.jurusan.destroy', $jurusan->id_jurusan) }}"
+                                  onsubmit="return confirm('Hapus jurusan {{ $jurusan->nama_jurusan }}?');"
+                                  class="inline">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit"
+                                        class="px-2.5 py-1 text-xs font-medium bg-white border border-red-200 rounded-md text-red-600 hover:bg-red-50 transition cursor-pointer">
+                                    Hapus
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Mode Edit -->
+                    <form id="jurusanEdit-{{ $jurusan->id_jurusan }}"
+                          method="POST"
+                          action="{{ route('admin.jurusan.update', $jurusan->id_jurusan) }}"
+                          class="hidden flex items-center gap-2">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="_form" value="lihat_jurusan">
+                        <input type="text"
+                               name="nama_jurusan"
+                               value="{{ $jurusan->nama_jurusan }}"
+                               maxlength="100"
+                               required
+                               class="flex-1 px-3 py-1.5 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button type="submit"
+                                class="px-3 py-1.5 text-xs font-medium bg-[#2563EB] text-white rounded-lg hover:bg-blue-700 transition cursor-pointer">
+                            Simpan
+                        </button>
+                        <button type="button"
+                                onclick="toggleEditJurusan({{ $jurusan->id_jurusan }}, false)"
+                                class="px-2.5 py-1.5 text-xs font-medium bg-white border border-gray-300 text-gray-600 rounded-lg hover:bg-gray-100 transition cursor-pointer">
+                            Batal
+                        </button>
+                    </form>
+                </div>
+            @empty
+                <p class="text-sm text-gray-400 text-center py-6">Belum ada jurusan yang ditambahkan.</p>
+            @endforelse
+        </div>
+
+        <div class="px-6 py-3 bg-gray-50 border-t border-gray-200 flex justify-end">
+            <button type="button" data-tutup-jurusan class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition cursor-pointer">
+                Tutup
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Tambah Kelas -->
 <div id="modalTambahKelas" class="fixed inset-0 z-50 {{ $bukaModal ? 'flex' : 'hidden' }} items-center justify-center p-4 bg-gray-900/40"
      role="dialog" aria-modal="true" aria-labelledby="judulModalKelas">
@@ -244,6 +374,22 @@
 
 @push('scripts')
 <script>
+    function toggleEditJurusan(id, isEdit) {
+        const viewEl = document.getElementById('jurusanView-' + id);
+        const editEl = document.getElementById('jurusanEdit-' + id);
+        if (!viewEl || !editEl) return;
+
+        if (isEdit) {
+            viewEl.classList.add('hidden');
+            editEl.classList.remove('hidden');
+            const input = editEl.querySelector('input[name="nama_jurusan"]');
+            if (input) input.focus();
+        } else {
+            editEl.classList.add('hidden');
+            viewEl.classList.remove('hidden');
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         // Tanggal, jurusan, dan urutan langsung diterapkan saat diubah
         document.querySelectorAll('#filterForm .auto-submit').forEach(function (el) {
@@ -273,7 +419,28 @@
         document.getElementById('btnTambahKelas').addEventListener('click', buka);
         modal.querySelectorAll('[data-tutup-modal]').forEach(function (el) { el.addEventListener('click', tutup); });
         modal.addEventListener('click', function (e) { if (e.target === modal) tutup(); });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutup(); });
+
+        // Modal lihat jurusan
+        const modalJurusan = document.getElementById('modalLihatJurusan');
+        const bukaJurusan = function () {
+            modalJurusan.classList.remove('hidden');
+            modalJurusan.classList.add('flex');
+        };
+        const tutupJurusan = function () {
+            modalJurusan.classList.add('hidden');
+            modalJurusan.classList.remove('flex');
+        };
+
+        document.getElementById('btnLihatJurusan').addEventListener('click', bukaJurusan);
+        modalJurusan.querySelectorAll('[data-tutup-jurusan]').forEach(function (el) { el.addEventListener('click', tutupJurusan); });
+        modalJurusan.addEventListener('click', function (e) { if (e.target === modalJurusan) tutupJurusan(); });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                tutup();
+                tutupJurusan();
+            }
+        });
     });
 </script>
 @endpush

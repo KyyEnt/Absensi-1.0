@@ -20,18 +20,22 @@
         </div>
     </div>
 
-    <div class="flex gap-6">
+    <div class="flex flex-col lg:flex-row gap-6">
         <div class="flex-1 bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
-            
+
             <div class="p-4 border-b border-gray-200 bg-gray-50 flex gap-4">
-                <form method="GET" action="{{ route('admin.kartu-rfid') }}" class="w-full flex gap-4">
-                    <input type="text" name="search" placeholder="Cari kode kartu / nama siswa..." class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
-                    
+                <form method="GET" action="{{ route('admin.kartu-rfid') }}" class="w-full flex flex-wrap gap-4">
+                    <input type="text"
+                           name="search"
+                           value="{{ request('search') }}"
+                           placeholder="Cari kode kartu / NIS / nama siswa..."
+                           class="flex-1 min-w-[200px] px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
+
                     <select name="status" class="px-4 py-2 border border-gray-300 rounded-lg bg-white">
                         <option value="">Status: Semua</option>
-                        <option value="Aktif">Aktif</option>
-                        <option value="belum_dipasang">Belum Dipasangkan</option>
-                        <option value="Hilang">Hilang / Diblokir</option>
+                        <option value="aktif" {{ request('status') === 'aktif' ? 'selected' : '' }}>Aktif / Terpasang</option>
+                        <option value="belum_dipasang" {{ request('status') === 'belum_dipasang' ? 'selected' : '' }}>Belum Dipasangkan</option>
+                        <option value="hilang" {{ request('status') === 'hilang' ? 'selected' : '' }}>Hilang / Diblokir</option>
                     </select>
 
                     <button type="submit" class="px-4 py-2 bg-gray-100 border border-gray-300 rounded-lg hover:bg-gray-200">Filter</button>
@@ -49,37 +53,66 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200">
-                        @foreach($siswaList as $siswa)
-                        <tr class="hover:bg-gray-50 transition">
-                            <td class="px-6 py-4 font-mono">{{ $siswa->rfid_code ?? '-' }}</td>
-                            <td class="px-6 py-4 font-medium text-gray-900">{{ $siswa->nama_siswa }}</td>
-                            <td class="px-6 py-4">{{ $siswa->anggotaKelas->kelas->nama_kelas ?? 'Belum ada kelas' }}</td>
-                            <td class="px-6 py-4">
-                                @if($siswa->status_siswa == 'Aktif')
-                                    <span class="text-[#097706] font-medium flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#097706]"></span> Aktif</span>
-                                @elseif(!$siswa->rfid_code)
-                                    <span class="text-yellow-600 font-medium flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-yellow-500"></span> Belum Dipasangkan</span>
-                                @else
-                                    <span class="text-[#DC2626] font-medium flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#DC2626]"></span> {{ $siswa->status_siswa }}</span>
-                                @endif
-                            </td>
-                        </tr>
-                        @endforeach
+                        @forelse($rowsList as $row)
+                            @php
+                                $kodeKartu = $modeHilang ? ($row->rfid_code ?? '-') : ($row->rfid_code ?: '-');
+                                $namaSiswa = $modeHilang ? ($row->nama_siswa ?? 'Belum dipasangkan ke siswa') : ($row->nama_siswa ?? '-');
+                                $namaKelas = $modeHilang
+                                    ? ($row->nama_kelas ?? '-')
+                                    : ($row->anggotaKelas->kelas->nama_kelas ?? 'Belum ada kelas');
+                            @endphp
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="px-6 py-4 font-mono">{{ $kodeKartu }}</td>
+                                <td class="px-6 py-4 font-medium {{ $modeHilang && empty($row->nama_siswa) ? 'text-gray-400 italic' : 'text-gray-900' }}">
+                                    {{ $namaSiswa }}
+                                </td>
+                                <td class="px-6 py-4">{{ $namaKelas }}</td>
+                                <td class="px-6 py-4">
+                                    @if($modeHilang)
+                                        <span class="text-[#DC2626] font-medium flex items-center gap-1.5">
+                                            <span class="w-2 h-2 rounded-full bg-[#DC2626]"></span> Hilang / Diblokir
+                                        </span>
+                                    @elseif(!empty($row->rfid_code))
+                                        <span class="text-[#097706] font-medium flex items-center gap-1.5">
+                                            <span class="w-2 h-2 rounded-full bg-[#097706]"></span> Aktif
+                                        </span>
+                                    @else
+                                        <span class="text-yellow-600 font-medium flex items-center gap-1.5">
+                                            <span class="w-2 h-2 rounded-full bg-yellow-500"></span> Belum Dipasangkan
+                                        </span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-6 py-8 text-center text-gray-500">Tidak ada data kartu / siswa yang cocok.</td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
             <div class="p-4 border-t border-gray-200">
-                {{ $siswaList->links() }}
+                {{ $rowsList->links() }}
             </div>
         </div>
 
-        <div class="w-1/3">
+        <div class="w-full lg:w-1/3">
             <div class="bg-white p-6 border border-gray-200 rounded-xl shadow-sm sticky top-8">
                 <h3 class="text-lg font-semibold mb-4">Form Input Data Kartu Siswa</h3>
-                
+
                 @if(session('success'))
                     <div class="mb-4 p-3 bg-green-100 text-green-700 rounded-lg text-sm">
                         {{ session('success') }}
+                    </div>
+                @endif
+
+                @if($errors->any())
+                    <div class="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm">
+                        <ul class="list-disc list-inside space-y-1">
+                            @foreach($errors->all() as $err)
+                                <li>{{ $err }}</li>
+                            @endforeach
+                        </ul>
                     </div>
                 @endif
 
@@ -89,17 +122,31 @@
                         <label class="block text-sm font-medium text-gray-700 mb-1">Pilih Siswa</label>
                         <select name="id_siswa" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]" required>
                             <option value="">-- Pilih Siswa --</option>
-                            @foreach($siswaList as $s)
-                                @if(!$s->rfid_code)
-                                    <option value="{{ $s->id_siswa }}">{{ $s->nama_siswa }} ({{ $s->nis }})</option>
-                                @endif
+                            @foreach($calonSiswaList as $s)
+                                <option value="{{ $s->id_siswa }}" {{ old('id_siswa') == $s->id_siswa ? 'selected' : '' }}>
+                                    {{ $s->nama_siswa }} ({{ $s->nis }})
+                                </option>
                             @endforeach
                         </select>
                     </div>
-                    
+
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Tap/Scan Kartu (Kode UID)</label>
-                        <input type="text" name="rfid_code" placeholder="Tempelkan kartu pada reader..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]" required autofocus>
+                        <input type="text"
+                               name="rfid_code"
+                               list="daftarRfidTersedia"
+                               value="{{ old('rfid_code') }}"
+                               placeholder="Tempelkan kartu atau pilih kode..."
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                               required
+                               autofocus>
+                        @if(isset($kartuTersedia) && $kartuTersedia->isNotEmpty())
+                            <datalist id="daftarRfidTersedia">
+                                @foreach($kartuTersedia as $kode)
+                                    <option value="{{ $kode }}">
+                                @endforeach
+                            </datalist>
+                        @endif
                     </div>
 
                     <div class="pt-4 border-t border-gray-100 flex gap-2">

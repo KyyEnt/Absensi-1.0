@@ -15,6 +15,7 @@ class Sekolah extends Model
         'nama_sekolah',
         'npsn',
         'alamat_sekolah',
+        'logo',
     ];
 
     public function admins(): HasMany

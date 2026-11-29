@@ -8,13 +8,19 @@ class Izin extends Model
 {
     protected $table = 'izin';
     protected $primaryKey = 'id_izin';
-    
-    // Nonaktifkan timestamps karena di tabel izin tidak ada created_at & updated_at
-    public $timestamps = false; 
+    public $timestamps = false;
 
     protected $fillable = [
         'id_anggota_kelas',
-        'catatan'
+        'tanggal_pengajuan',
+        'tanggal_mulai',
+        'tanggal_selesai',
+        'jenis_izin',
+        'status_izin',
+        'catatan',
+        'bukti_dokumen',
+        'disetujui_oleh',
+        'tgl_disetujui',
     ];
 
     public function anggotaKelas()

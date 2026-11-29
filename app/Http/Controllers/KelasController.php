@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Absensi;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -23,17 +24,47 @@ class KelasController extends Controller
     private function authContext(): array
     {
         $user = Auth::user();
+        $role = $user?->role;
+        $isSuperAdmin = in_array($role, ['super_admin', 'superadmin'], true);
 
         return [
-            'isSuperAdmin' => $user->isSuperAdmin(),
-            'idSekolah'    => (int) ($user->id_sekolah ?? 0),
+            'isSuperAdmin' => $isSuperAdmin,
+            'idSekolah'    => (int) ($user?->id_sekolah ?? 0),
         ];
+    }
+
+    /**
+     * Menentukan tanggal default jika query `tanggal` tidak dikirim.
+     * Jika hari ini belum ada data absensi, gunakan tanggal absensi terakhir bila ada.
+     */
+    private function resolveDefaultDate(array $ctx): string
+    {
+        $today = Carbon::today()->toDateString();
+
+        $hasToday = Absensi::whereDate('waktu_absensi', $today)
+            ->whereHas('anggotaKelas', function ($q) use ($ctx) {
+                if (! $ctx['isSuperAdmin']) {
+                    $q->where('id_sekolah', $ctx['idSekolah']);
+                }
+            })->exists();
+
+        if ($hasToday) {
+            return $today;
+        }
+
+        $latest = Absensi::whereHas('anggotaKelas', function ($q) use ($ctx) {
+            if (! $ctx['isSuperAdmin']) {
+                $q->where('id_sekolah', $ctx['idSekolah']);
+            }
+        })->max('waktu_absensi');
+
+        return $latest ? Carbon::parse($latest)->toDateString() : $today;
     }
 
     /**
      * Validasi filter yang dipakai bersama oleh index() dan export().
      */
-    private function validatedFilters(Request $request): array
+    private function validatedFilters(Request $request, array $ctx): array
     {
         $filters = $request->validate([
             'tanggal'    => ['nullable', 'date_format:Y-m-d'],
@@ -43,7 +74,7 @@ class KelasController extends Controller
             'search'     => ['nullable', 'string', 'max:100'],
         ]);
 
-        $filters['tanggal'] ??= Carbon::today()->toDateString();
+        $filters['tanggal'] ??= $this->resolveDefaultDate($ctx);
         $filters['tingkat'] ??= 'X';
         $filters['urutan']  ??= 'nama';
 
@@ -52,11 +83,10 @@ class KelasController extends Controller
 
     /**
      * Rekap kehadiran per kelas untuk satu tanggal.
-     *
-     * - hadir : siswa yang punya data tap RFID pada tanggal tersebut
-     * - izin  : siswa yang belum tap tetapi punya izin (Sakit/Izin/Dispensasi) berstatus
+     * - hadir : siswa aktif yang punya data tap RFID pada tanggal tersebut
+     * - izin  : siswa aktif yang belum tap tetapi punya izin (Sakit/Izin/Dispensasi) berstatus
      *           Disetujui yang mencakup tanggal tersebut
-     * - alpa  : sisanya (pada hari ini berarti "belum hadir")
+     * - alpa  : sisanya
      */
     private function rekapKelas(array $filters, array $ctx): Collection
     {
@@ -76,14 +106,26 @@ class KelasController extends Controller
                                 AND ? BETWEEN i.tanggal_mulai AND i.tanggal_selesai)';
 
         $query = DB::table('kelas')
-            ->leftJoin('anggota_kelas as ak', 'ak.id_kelas', '=', 'kelas.id_kelas')
+            ->leftJoin('anggota_kelas as ak', function ($join) use ($ctx) {
+                $join->on('ak.id_kelas', '=', 'kelas.id_kelas');
+                if (! $ctx['isSuperAdmin']) {
+                    $join->where('ak.id_sekolah', '=', $ctx['idSekolah']);
+                }
+            })
+            ->leftJoin('siswa as s', function ($join) {
+                $join->on('s.id_siswa', '=', 'ak.id_siswa')
+                    ->where('s.status_siswa', '=', 'Aktif');
+            })
             ->leftJoin('jurusan', 'jurusan.id_jurusan', '=', 'ak.id_jurusan')
             ->select('kelas.id_kelas', 'kelas.nama_kelas', 'kelas.tingkat_kelas', 'kelas.angkatan')
-            ->selectRaw('COUNT(ak.id_anggota_kelas) AS total')
+            ->selectRaw('COUNT(DISTINCT CASE WHEN s.id_siswa IS NOT NULL THEN ak.id_anggota_kelas END) AS total')
             ->selectRaw('MAX(jurusan.nama_jurusan) AS nama_jurusan')
-            ->selectRaw("COALESCE(SUM(CASE WHEN {$sudahTap} THEN 1 ELSE 0 END), 0) AS hadir", [$mulai, $akhir])
             ->selectRaw(
-                "COALESCE(SUM(CASE WHEN NOT {$sudahTap} AND {$punyaIzin} THEN 1 ELSE 0 END), 0) AS izin",
+                "COUNT(DISTINCT CASE WHEN s.id_siswa IS NOT NULL AND {$sudahTap} THEN ak.id_anggota_kelas END) AS hadir",
+                [$mulai, $akhir]
+            )
+            ->selectRaw(
+                "COUNT(DISTINCT CASE WHEN s.id_siswa IS NOT NULL AND NOT {$sudahTap} AND {$punyaIzin} THEN ak.id_anggota_kelas END) AS izin",
                 [$mulai, $akhir, $hari]
             )
             ->groupBy('kelas.id_kelas', 'kelas.nama_kelas', 'kelas.tingkat_kelas', 'kelas.angkatan');
@@ -97,11 +139,15 @@ class KelasController extends Controller
         }
 
         if (! empty($filters['id_jurusan'])) {
-            $query->whereExists(function ($q) use ($filters) {
+            $query->whereExists(function ($q) use ($filters, $ctx) {
                 $q->selectRaw('1')
                     ->from('anggota_kelas as f')
                     ->whereColumn('f.id_kelas', 'kelas.id_kelas')
                     ->where('f.id_jurusan', $filters['id_jurusan']);
+
+                if (! $ctx['isSuperAdmin']) {
+                    $q->where('f.id_sekolah', $ctx['idSekolah']);
+                }
             });
         }
 
@@ -112,10 +158,10 @@ class KelasController extends Controller
         $sudahBerlangsung = $tanggal->lte(Carbon::today());
 
         $rows = $query->get()->map(function ($row) use ($sudahBerlangsung) {
-            $row->total = (int) $row->total;
-            $row->hadir = $sudahBerlangsung ? (int) $row->hadir : 0;
-            $row->izin  = $sudahBerlangsung ? (int) $row->izin : 0;
-            $row->alpa  = $sudahBerlangsung ? max($row->total - $row->hadir - $row->izin, 0) : 0;
+            $row->total  = (int) $row->total;
+            $row->hadir  = $sudahBerlangsung ? (int) $row->hadir : 0;
+            $row->izin   = $sudahBerlangsung ? (int) $row->izin : 0;
+            $row->alpa   = $sudahBerlangsung ? max($row->total - $row->hadir - $row->izin, 0) : 0;
             $row->persen = ($sudahBerlangsung && $row->total > 0)
                 ? (int) round($row->hadir / $row->total * 100)
                 : 0;
@@ -141,7 +187,7 @@ class KelasController extends Controller
     public function index(Request $request)
     {
         $ctx     = $this->authContext();
-        $filters = $this->validatedFilters($request);
+        $filters = $this->validatedFilters($request, $ctx);
         $tanggal = Carbon::parse($filters['tanggal']);
 
         $semuaKelas = $this->rekapKelas($filters, $ctx);
@@ -233,7 +279,7 @@ class KelasController extends Controller
         abort_if(! $kelas, 404);
 
         $filters = $request->validate(['tanggal' => ['nullable', 'date_format:Y-m-d']]);
-        $tanggal = Carbon::parse($filters['tanggal'] ?? Carbon::today()->toDateString());
+        $tanggal = Carbon::parse($filters['tanggal'] ?? $this->resolveDefaultDate($ctx));
         $mulai   = $tanggal->copy()->startOfDay()->toDateTimeString();
         $akhir   = $tanggal->copy()->addDay()->startOfDay()->toDateTimeString();
         $hari    = $tanggal->toDateString();
@@ -244,8 +290,17 @@ class KelasController extends Controller
             ->leftJoin('jurusan', 'jurusan.id_jurusan', '=', 'ak.id_jurusan')
             ->leftJoin('guru', 'guru.id_guru', '=', 'ak.id_guru')
             ->where('ak.id_kelas', $id)
-            ->select('siswa.id_siswa', 'siswa.nis', 'siswa.nama_siswa', 'siswa.jenis_kelamin',
-                'jurusan.nama_jurusan', 'guru.nama_guru', 'ak.id_anggota_kelas')
+            ->when(! $ctx['isSuperAdmin'], fn ($q) => $q->where('ak.id_sekolah', $ctx['idSekolah']))
+            ->where('siswa.status_siswa', 'Aktif')
+            ->select(
+                'siswa.id_siswa',
+                'siswa.nis',
+                'siswa.nama_siswa',
+                'siswa.jenis_kelamin',
+                'jurusan.nama_jurusan',
+                'guru.nama_guru',
+                'ak.id_anggota_kelas'
+            )
             ->selectSub(
                 DB::table('absensi as a')
                     ->selectRaw('MIN(a.waktu_absensi)')
@@ -298,7 +353,7 @@ class KelasController extends Controller
     public function export(Request $request)
     {
         $ctx     = $this->authContext();
-        $filters = $this->validatedFilters($request);
+        $filters = $this->validatedFilters($request, $ctx);
         $rows    = $this->rekapKelas($filters, $ctx);
         $isHariIni = Carbon::parse($filters['tanggal'])->isToday();
 
@@ -306,7 +361,7 @@ class KelasController extends Controller
 
         return response()->streamDownload(function () use ($rows, $filters, $isHariIni) {
             $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8 dengan benar
+            fwrite($out, "\xEF\xBB\xBF");
 
             fputcsv($out, ['Tanggal', $filters['tanggal']], ';');
             fputcsv($out, [], ';');
