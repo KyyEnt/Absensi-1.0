@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\Superadmin\AdminSekolahController; // <-- tambahkan ini
+use App\Http\Controllers\Superadmin\BackupController;
+use App\Http\Controllers\Superadmin\PengaturanController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuruController;
@@ -83,7 +85,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/sekolah', fn () => view('superadmin.sekolah.index'))->name('superadmin.sekolah');
         Route::get('/admin-sekolah', [AdminSekolahController::class, 'index'])->name('superadmin.admin-sekolah');
         Route::post('/admin-sekolah', [AdminSekolahController::class, 'store'])->name('superadmin.admin-sekolah.store');
-        Route::get('/pengaturan', fn () => view('superadmin.pengaturan.index'))->name('superadmin.pengaturan');
+        Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('superadmin.pengaturan');
+        Route::put('/pengaturan/umum', [PengaturanController::class, 'updateUmum'])->name('superadmin.pengaturan.umum');
+        Route::put('/pengaturan/profil', [PengaturanController::class, 'updateProfil'])->name('superadmin.pengaturan.profil');
+        Route::put('/pengaturan/password', [PengaturanController::class, 'updatePassword'])->name('superadmin.pengaturan.password');
+        Route::post('/pengaturan/backup', [BackupController::class, 'store'])->name('superadmin.backup.store');
+        Route::get('/pengaturan/backup/{file}', [BackupController::class, 'download'])->name('superadmin.backup.download');
+        Route::delete('/pengaturan/backup/{file}', [BackupController::class, 'destroy'])->name('superadmin.backup.destroy');
         Route::get('/log', fn () => view('superadmin.log.index'))->name('superadmin.log');
     });
 });
