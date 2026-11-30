@@ -23,7 +23,7 @@
             </select>
             
             <input type="date" class="px-4 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
-        </div>
+        </div> 
 
         <!-- Tabel Log -->
         <div class="overflow-x-auto flex-1">
