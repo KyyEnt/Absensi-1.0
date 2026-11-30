@@ -81,8 +81,11 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:super_admin')->prefix('superadmin')->group(function () {
+        
         Route::get('/dashboard', fn() => view('superadmin.dashboard'))->name('superadmin.dashboard');
-        Route::get('/sekolah', fn() => view('superadmin.sekolah.index'))->name('superadmin.sekolah');
+        // Route::get('/sekolah', fn() => view('superadmin.sekolah.index'))->name('superadmin.sekolah');
+        
+        // Admin Sekolah
         Route::get('/admin-sekolah', [AdminSekolahController::class, 'index'])->name('superadmin.admin-sekolah');
         Route::get('/admin-sekolah/create', [AdminSekolahController::class, 'create'])->name('superadmin.admin-sekolah.create');
         Route::post('/admin-sekolah', [AdminSekolahController::class, 'store'])->name('superadmin.admin-sekolah.store');
@@ -90,8 +93,12 @@ Route::middleware('auth')->group(function () {
         Route::delete('/admin-sekolah/{id}', [AdminSekolahController::class, 'destroy'])->name('superadmin.admin-sekolah.destroy');
         Route::get('/admin-sekolah/{id}/edit', [AdminSekolahController::class, 'edit'])->name('superadmin.admin-sekolah.edit');
         Route::put('/admin-sekolah/{id}', [AdminSekolahController::class, 'update'])->name('superadmin.admin-sekolah.update');
-        Route::get('/pengaturan', fn() => view('superadmin.pengaturan.index'))->name('superadmin.pengaturan');
+        
+        // Log Sistem
         Route::get('/log', fn() => view('superadmin.log.index'))->name('superadmin.log');
+        
+        // Pengaturan
+        Route::get('/pengaturan', fn() => view('superadmin.pengaturan.index'))->name('superadmin.pengaturan');
         Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('superadmin.pengaturan');
         Route::put('/pengaturan/umum', [PengaturanController::class, 'updateUmum'])->name('superadmin.pengaturan.umum');
         Route::put('/pengaturan/profil', [PengaturanController::class, 'updateProfil'])->name('superadmin.pengaturan.profil');
