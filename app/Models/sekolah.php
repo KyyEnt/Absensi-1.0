@@ -15,6 +15,8 @@ class Sekolah extends Model
         'nama_sekolah',
         'npsn',
         'alamat_sekolah',
+        'kontak',
+        'status',
         'logo',
     ];
 

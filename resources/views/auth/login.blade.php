@@ -1,3 +1,4 @@
+```blade
 @extends('layouts.auth')
 
 @section('title', 'Login')
@@ -25,9 +26,18 @@
 
         <div class="field">
             <label for="password">Kata sandi</label>
-            <input id="password" type="password" name="password"
-                   class="@error('password') is-invalid @enderror"
-                   autocomplete="current-password" required>
+
+            <div class="password-wrapper">
+                <input id="password" type="password" name="password"
+                       class="@error('password') is-invalid @enderror"
+                       autocomplete="current-password" required>
+
+                <button type="button" class="toggle-password"
+                        onclick="togglePassword()">
+                    <span id="toggleText">Show</span>
+                </button>
+            </div>
+
             @error('password')
                 <p class="error">{{ $message }}</p>
             @enderror
@@ -38,6 +48,7 @@
                 <input type="checkbox" name="remember" {{ old('remember') ? 'checked' : '' }}>
                 Ingat saya
             </label>
+
             @if (Route::has('password.request'))
                 <a href="{{ route('password.request') }}">Lupa kata sandi?</a>
             @endif
@@ -47,4 +58,48 @@
     </form>
 
     <p class="switch">Belum punya akun? <a href="{{ route('register') }}">Daftar</a></p>
+
+    <script>
+        function togglePassword() {
+            const password = document.getElementById('password');
+            const toggleText = document.getElementById('toggleText');
+
+            if (password.type === 'password') {
+                password.type = 'text';
+                toggleText.textContent = 'Hide';
+            } else {
+                password.type = 'password';
+                toggleText.textContent = 'Show';
+            }
+        }
+    </script>
+
+    <style>
+        .password-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .password-wrapper input {
+            width: 100%;
+            padding-right: 65px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .toggle-password:hover {
+            color: #2563eb;
+        }
+    </style>
 @endsection
+```

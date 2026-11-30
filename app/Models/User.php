@@ -6,6 +6,7 @@ use App\Enums\Role;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class User extends Authenticatable
 {
@@ -37,7 +38,7 @@ class User extends Authenticatable
 
     public function hasRole(Role|string ...$roles): bool
     {
-        $values = array_map(fn ($r) => $r instanceof Role ? $r->value : $r, $roles);
+        $values = array_map(fn($r) => $r instanceof Role ? $r->value : $r, $roles);
 
         return in_array($this->role?->value, $values, true);
     }
@@ -49,5 +50,9 @@ class User extends Authenticatable
             Role::Admin => 'admin.dashboard',
             default => 'beranda',
         };
+    }
+    public function sekolah(): BelongsTo
+    {
+        return $this->belongsTo(Sekolah::class, 'id_sekolah', 'id_sekolah');
     }
 }

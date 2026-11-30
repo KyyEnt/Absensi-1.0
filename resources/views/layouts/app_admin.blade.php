@@ -47,7 +47,7 @@
                     </a>
 
                     <!-- Menu Sekolah -->
-                    <a href="{{ route('superadmin.sekolah') }}" 
+                    {{-- <a href="{{ route('superadmin.sekolah') }}" 
                        class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('sekolah*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
                         <div class="flex items-center gap-3">
                             <i data-lucide="school" class="w-5 h-5"></i>
@@ -56,7 +56,7 @@
                         @if(request()->is('sekolah*'))
                             <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
                         @endif
-                    </a>
+                    </a> --}}
 
                     <!-- Menu Admin Sekolah -->
                     <a href="{{ route('superadmin.admin-sekolah') }}" 

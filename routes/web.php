@@ -15,7 +15,7 @@ use App\Http\Controllers\JurusanController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => view('beranda'))->name('beranda');
+Route::get('/', fn() => view('beranda'))->name('beranda');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -50,7 +50,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/kelas/export', [KelasController::class, 'export'])->name('admin.kelas.export');
         Route::post('/kelas', [KelasController::class, 'store'])->name('admin.kelas.store');
         Route::get('/kelas/{id}', [KelasController::class, 'show'])->whereNumber('id')->name('admin.kelas.show');
-        Route::get('/kelasv2', fn () => redirect()->route('admin.kelas'))->name('admin.kelasv2');
+        Route::get('/kelasv2', fn() => redirect()->route('admin.kelas'))->name('admin.kelasv2');
 
         // Jurusan (dikelola dari halaman Kelas)
         Route::post('/jurusan', [JurusanController::class, 'store'])->name('admin.jurusan.store');
@@ -79,11 +79,16 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:super_admin')->prefix('superadmin')->group(function () {
-        Route::get('/dashboard', fn () => view('superadmin.dashboard'))->name('superadmin.dashboard');
-        Route::get('/sekolah', fn () => view('superadmin.sekolah.index'))->name('superadmin.sekolah');
+        Route::get('/dashboard', fn() => view('superadmin.dashboard'))->name('superadmin.dashboard');
+        Route::get('/sekolah', fn() => view('superadmin.sekolah.index'))->name('superadmin.sekolah');
         Route::get('/admin-sekolah', [AdminSekolahController::class, 'index'])->name('superadmin.admin-sekolah');
+        Route::get('/admin-sekolah/create', [AdminSekolahController::class, 'create'])->name('superadmin.admin-sekolah.create');
         Route::post('/admin-sekolah', [AdminSekolahController::class, 'store'])->name('superadmin.admin-sekolah.store');
-        Route::get('/pengaturan', fn () => view('superadmin.pengaturan.index'))->name('superadmin.pengaturan');
-        Route::get('/log', fn () => view('superadmin.log.index'))->name('superadmin.log');
+        Route::get('/admin-sekolah/{id}', [AdminSekolahController::class, 'show'])->name('superadmin.admin-sekolah.show');
+        Route::delete('/admin-sekolah/{id}', [AdminSekolahController::class, 'destroy'])->name('superadmin.admin-sekolah.destroy');
+        Route::get('/admin-sekolah/{id}/edit', [AdminSekolahController::class, 'edit'])->name('superadmin.admin-sekolah.edit');
+        Route::put('/admin-sekolah/{id}', [AdminSekolahController::class, 'update'])->name('superadmin.admin-sekolah.update');
+        Route::get('/pengaturan', fn() => view('superadmin.pengaturan.index'))->name('superadmin.pengaturan');
+        Route::get('/log', fn() => view('superadmin.log.index'))->name('superadmin.log');
     });
 });
