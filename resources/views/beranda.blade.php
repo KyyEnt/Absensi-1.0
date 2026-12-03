@@ -49,6 +49,7 @@
         }
 
         .wrap {
+            width: 100%;
             max-width: 1040px;
             margin: 0 auto;
             padding: 0 24px
@@ -306,6 +307,71 @@
             font-size: .95rem
         }
 
+        #paket {
+            background: var(--panel)
+        }
+
+        .plans {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px
+        }
+
+        .plan {
+            border: 1.5px solid var(--line);
+            border-radius: 18px;
+            padding: 28px 24px;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column
+        }
+
+        .plan h3 {
+            margin: 0 0 12px;
+            font-size: 1.2rem
+        }
+
+        .price b {
+            font-size: clamp(1.6rem, 4vw, 2rem);
+            color: var(--accent)
+        }
+
+        .price span {
+            color: var(--muted);
+            font-weight: 700
+        }
+
+        .plan ul {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0 28px;
+            flex: 1;
+            color: var(--muted);
+            font-size: .95rem
+        }
+
+        .plan li {
+            padding: 6px 0 6px 24px;
+            position: relative
+        }
+
+        .plan li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+            font-weight: 900
+        }
+
+        .plan .btn {
+            text-align: center;
+            padding: 12px 20px
+        }
+
+        .empty {
+            color: var(--muted)
+        }
+
         footer {
             background: var(--panel);
             border-top: 1px solid var(--line);
@@ -397,11 +463,12 @@
 <body>
     <header>
         <nav class="wrap" aria-label="Navigasi utama">
-            <a href="#home" class="logo">TAPPY</a>
+            <a href="/" class="logo">TAPPY</a>
             <div class="links">
                 <a href="#tentang">Tentang</a>
                 <a href="#fakta">Fakta</a>
                 <a href="#fitur">Fitur</a>
+                <a href="#paket">Paket</a>
                 <a href="/login" class="login">Login</a>
             </div>
         </nav>
@@ -477,6 +544,42 @@
                             dapat ditambahkan jika dibutuhkan.</p>
                     </div>
                 </div>
+            </div>
+        </section>
+        <section id="paket">
+            <div class="wrap">
+                <h2 class="title">Paket</h2>
+
+                @if ($daftarPaket->isEmpty())
+                    <p class="empty">Paket belum tersedia.</p>
+                @else
+                    <div class="plans">
+                        @foreach ($daftarPaket as $p)
+                            <div class="plan">
+                                <h3>{{ $p->nama_paket }}</h3>
+
+                                <div class="price">
+                                    @if ($p->harga > 0)
+                                        <b>Rp {{ number_format($p->harga, 0, ',', '.') }}</b>
+                                        <span>/ {{ $p->satuan_periode }}</span>
+                                    @else
+                                        <b>Gratis</b>
+                                    @endif
+                                </div>
+
+                                <ul>
+                                    <li>{{ $p->batas_siswa ? 'Hingga ' . number_format($p->batas_siswa, 0, ',', '.') . ' siswa' : 'Siswa tanpa batas' }}
+                                    </li>
+                                    <li>Presensi RFID</li>
+                                    <li>Dasbor &amp; laporan kehadiran</li>
+                                </ul>
+
+                                <a href="/register?paket={{ $p->id_paket }}" class="btn">Pilih
+                                    {{ $p->nama_paket }}</a>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </section>
     </main>

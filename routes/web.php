@@ -15,10 +15,16 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\ProfilSekolahController;
 use App\Http\Controllers\SiswaController;
 use App\Http\Controllers\JurusanController;
+use App\Models\Paket;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn() => view('beranda'))->name('beranda');
+// Route::get('/', fn() => view('beranda'))->name('beranda');
+Route::get('/', function () {
+    $daftarPaket = Paket::orderBy('harga')->get();
+
+    return view('beranda', compact('daftarPaket'));
+})->name('beranda');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
