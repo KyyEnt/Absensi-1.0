@@ -45,6 +45,4 @@
 
         <button type="submit" class="btn">Login</button>
     </form>
-
-    <p class="switch">Belum punya akun? <a href="{{ route('register') }}">Daftar</a></p>
 @endsection
