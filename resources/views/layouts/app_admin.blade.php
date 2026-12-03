@@ -12,7 +12,7 @@
     <!-- Tambahkan Library Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <!-- BARU: SweetAlert2 via CDN -->
+    <!-- SweetAlert2 via CDN -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
@@ -40,89 +40,77 @@
                     <span class="font-semibold text-lg tracking-tight">AbsensiRFID</span>
                 </div>
 
-                <!-- Navigasi Dinamis -->
+                <!-- Navigasi Dinamis dengan routeIs() -->
                 <nav class="px-4 space-y-1.5">
 
                     <!-- Menu Dashboard -->
                     <a href="{{ route('superadmin.dashboard') }}"
-                        class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('dashboard*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->routeIs('superadmin.dashboard*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
                         <div class="flex items-center gap-3">
                             <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
                             <span>Dashboard</span>
                         </div>
-                        @if (request()->is('dashboard*'))
+                        @if (request()->routeIs('superadmin.dashboard*'))
                             <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
                         @endif
                     </a>
 
-                    <!-- Menu Sekolah -->
-                    {{-- <a href="{{ route('superadmin.sekolah') }}" 
-                       class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('sekolah*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
-                        <div class="flex items-center gap-3">
-                            <i data-lucide="school" class="w-5 h-5"></i>
-                            <span>Sekolah</span>
-                        </div>
-                        @if (request()->is('sekolah*'))
-                            <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
-                        @endif
-                    </a> --}}
-
                     <!-- Menu Admin Sekolah -->
                     <a href="{{ route('superadmin.admin-sekolah') }}"
-                        class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('superadmin/admin-sekolah*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->routeIs('superadmin.admin-sekolah*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
                         <div class="flex items-center gap-3">
                             <i data-lucide="user-cog" class="w-5 h-5"></i>
                             <span>Admin Sekolah</span>
                         </div>
-                        @if (request()->is('superadmin/admin-sekolah*'))
+                        @if (request()->routeIs('superadmin.admin-sekolah*'))
                             <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
                         @endif
                     </a>
 
-                    <!-- Menu Perangkat -->
+                    <!-- Menu Perangkat (Ganti href jika sudah ada routenya) -->
                     <a href="#"
-                        class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('perangkat*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->routeIs('superadmin.perangkat*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
                         <div class="flex items-center gap-3">
                             <i data-lucide="cpu" class="w-5 h-5"></i>
                             <span>Perangkat</span>
                         </div>
-                        @if (request()->is('perangkat*'))
+                        @if (request()->routeIs('superadmin.perangkat*'))
                             <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
                         @endif
                     </a>
 
                     <!-- Menu Langganan -->
                     <a href="{{ route('superadmin.langganan') }}"
-                        class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('langganan*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->routeIs('superadmin.langganan*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
                         <div class="flex items-center gap-3">
                             <i data-lucide="receipt" class="w-5 h-5"></i>
                             <span>Langganan</span>
                         </div>
-                        @if (request()->is('langganan*'))
+                        @if (request()->routeIs('superadmin.langganan*'))
                             <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
                         @endif
                     </a>
 
                     <!-- Menu Log Sistem -->
                     <a href="{{ route('superadmin.log') }}"
-                        class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('log*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->routeIs('superadmin.log*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
                         <div class="flex items-center gap-3">
                             <i data-lucide="activity" class="w-5 h-5"></i>
                             <span>Log Sistem</span>
                         </div>
-                        @if (request()->is('log*'))
+                        @if (request()->routeIs('superadmin.log*'))
                             <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
                         @endif
                     </a>
 
                     <!-- Menu Pengaturan -->
                     <a href="{{ route('superadmin.pengaturan') }}"
-                        class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->is('superadmin/pengaturan*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->routeIs('superadmin.pengaturan*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
                         <div class="flex items-center gap-3">
                             <i data-lucide="settings" class="w-5 h-5"></i>
                             <span>Pengaturan</span>
                         </div>
-                        @if (request()->is('superadmin/pengaturan*'))
+                        @if (request()->routeIs('superadmin.pengaturan*'))
                             <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
                         @endif
                     </a>
