@@ -1,7 +1,10 @@
 <?php
 
 use App\Http\Controllers\AbsensiController;
-use App\Http\Controllers\Superadmin\AdminSekolahController; // <-- tambahkan ini
+use App\Http\Controllers\Superadmin\AdminSekolahController;
+use App\Http\Controllers\Superadmin\LanggananController;
+use App\Http\Controllers\Superadmin\BackupController;
+use App\Http\Controllers\Superadmin\PengaturanController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuruController;
@@ -15,7 +18,7 @@ use App\Http\Controllers\JurusanController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => view('beranda'))->name('beranda');
+Route::get('/', fn() => view('beranda'))->name('beranda');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -50,7 +53,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/kelas/export', [KelasController::class, 'export'])->name('admin.kelas.export');
         Route::post('/kelas', [KelasController::class, 'store'])->name('admin.kelas.store');
         Route::get('/kelas/{id}', [KelasController::class, 'show'])->whereNumber('id')->name('admin.kelas.show');
-        Route::get('/kelasv2', fn () => redirect()->route('admin.kelas'))->name('admin.kelasv2');
+        Route::get('/kelasv2', fn() => redirect()->route('admin.kelas'))->name('admin.kelasv2');
 
         // Jurusan (dikelola dari halaman Kelas)
         Route::post('/jurusan', [JurusanController::class, 'store'])->name('admin.jurusan.store');
@@ -79,11 +82,37 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:super_admin')->prefix('superadmin')->group(function () {
-        Route::get('/dashboard', fn () => view('superadmin.dashboard'))->name('superadmin.dashboard');
-        Route::get('/sekolah', fn () => view('superadmin.sekolah.index'))->name('superadmin.sekolah');
+
+        Route::get('/dashboard', fn() => view('superadmin.dashboard'))->name('superadmin.dashboard');
+        // Route::get('/sekolah', fn() => view('superadmin.sekolah.index'))->name('superadmin.sekolah');
+
+        // Admin Sekolah
         Route::get('/admin-sekolah', [AdminSekolahController::class, 'index'])->name('superadmin.admin-sekolah');
+        Route::get('/admin-sekolah/create', [AdminSekolahController::class, 'create'])->name('superadmin.admin-sekolah.create');
         Route::post('/admin-sekolah', [AdminSekolahController::class, 'store'])->name('superadmin.admin-sekolah.store');
-        Route::get('/pengaturan', fn () => view('superadmin.pengaturan.index'))->name('superadmin.pengaturan');
-        Route::get('/log', fn () => view('superadmin.log.index'))->name('superadmin.log');
+        Route::get('/admin-sekolah/{id}', [AdminSekolahController::class, 'show'])->name('superadmin.admin-sekolah.show');
+        Route::delete('/admin-sekolah/{id}', [AdminSekolahController::class, 'destroy'])->name('superadmin.admin-sekolah.destroy');
+        Route::get('/admin-sekolah/{id}/edit', [AdminSekolahController::class, 'edit'])->name('superadmin.admin-sekolah.edit');
+        Route::put('/admin-sekolah/{id}', [AdminSekolahController::class, 'update'])->name('superadmin.admin-sekolah.update');
+
+        // Langganan
+        Route::get('/langganan', [LanggananController::class, 'index'])->name('superadmin.langganan');
+        Route::get('/langganan/{id}', [LanggananController::class, 'show'])->name('superadmin.langganan.show');
+        Route::get('/paket/create', [LanggananController::class, 'createPaket'])->name('superadmin.paket.create');
+        Route::post('/paket', [LanggananController::class, 'storePaket'])->name('superadmin.paket.store');
+
+        // Log Sistem
+        Route::get('/log', fn() => view('superadmin.log.index'))->name('superadmin.log');
+
+        // Pengaturan
+        Route::get('/pengaturan', fn() => view('superadmin.pengaturan.index'))->name('superadmin.pengaturan');
+        Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('superadmin.pengaturan');
+        Route::put('/pengaturan/umum', [PengaturanController::class, 'updateUmum'])->name('superadmin.pengaturan.umum');
+        Route::put('/pengaturan/profil', [PengaturanController::class, 'updateProfil'])->name('superadmin.pengaturan.profil');
+        Route::put('/pengaturan/password', [PengaturanController::class, 'updatePassword'])->name('superadmin.pengaturan.password');
+        Route::post('/pengaturan/backup', [BackupController::class, 'store'])->name('superadmin.backup.store');
+        Route::get('/pengaturan/backup/{file}', [BackupController::class, 'download'])->name('superadmin.backup.download');
+        Route::delete('/pengaturan/backup/{file}', [BackupController::class, 'destroy'])->name('superadmin.backup.destroy');
+        Route::get('/log', fn() => view('superadmin.log.index'))->name('superadmin.log');
     });
 });
