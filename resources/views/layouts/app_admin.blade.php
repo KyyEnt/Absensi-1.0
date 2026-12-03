@@ -28,7 +28,7 @@
                     <div class="w-8 h-8 rounded-lg bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center shrink-0">
                         <i data-lucide="layers" class="w-5 h-5"></i>
                     </div>
-                    <span class="font-semibold text-lg tracking-tight">Nama Produk</span>
+                    <span class="font-semibold text-lg tracking-tight">AbsensiRFID</span>
                 </div>
 
                 <!-- Navigasi Dinamis -->

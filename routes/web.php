@@ -100,6 +100,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/langganan/{id}', [LanggananController::class, 'show'])->name('superadmin.langganan.show');
         Route::get('/paket/create', [LanggananController::class, 'createPaket'])->name('superadmin.paket.create');
         Route::post('/paket', [LanggananController::class, 'storePaket'])->name('superadmin.paket.store');
+        Route::get('/paket/{id}/edit', [LanggananController::class, 'editPaket'])->name('superadmin.paket.edit');
+        Route::put('/paket/{id}', [LanggananController::class, 'updatePaket'])->name('superadmin.paket.update');
+        Route::delete('/paket/{id}', [LanggananController::class, 'destroyPaket'])->name('superadmin.paket.destroy');
 
         // Log Sistem
         Route::get('/log', fn() => view('superadmin.log.index'))->name('superadmin.log');

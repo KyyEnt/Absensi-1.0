@@ -9,12 +9,20 @@
             <p class="text-sm text-gray-500">Daftar sekolah yang berlangganan beserta paketnya.</p>
         </div>
 
+        @if (session('success'))
+            <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            @if (session('success'))
-                <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">
-                    {{ session('success') }}
-                </div>
-            @endif
+
 
             {{-- Tabel Langganan --}}
             <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm">
@@ -123,25 +131,49 @@
                     <div class="space-y-3">
                         @forelse ($daftarPaket as $p)
                             <div class="p-3 border border-gray-200 rounded-lg">
-                                <p class="text-sm font-semibold text-gray-800">{{ $p->nama_paket }}</p>
-                                <p class="text-xs text-gray-500 mt-0.5">
-                                    {{ $p->batas_siswa ? number_format($p->batas_siswa, 0, ',', '.') . ' siswa' : 'Tanpa batas siswa' }}
-                                    &middot;
-                                    {{ $p->harga > 0 ? 'Rp ' . number_format($p->harga, 0, ',', '.') : 'Gratis' }}
-                                </p>
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <p class="text-sm font-semibold text-gray-800">{{ $p->nama_paket }}</p>
+                                        <span
+                                            class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600">
+                                            {{ ucfirst($p->periode) }}
+                                        </span>
+                                        <p class="text-xs text-gray-500 mt-0.5">
+                                            {{ $p->batas_siswa ? number_format($p->batas_siswa, 0, ',', '.') . ' siswa' : 'Tanpa batas siswa' }}
+                                            &middot;
+                                            {{ $p->harga > 0 ? 'Rp ' . number_format($p->harga, 0, ',', '.') . ' / ' . $p->satuan_periode : 'Gratis' }}
+                                        </p>
+                                    </div>
+
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <a href="{{ route('superadmin.paket.edit', $p->id_paket) }}" title="Edit"
+                                            class="p-1.5 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-800 transition">
+                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                        </a>
+
+                                        <form action="{{ route('superadmin.paket.destroy', $p->id_paket) }}" method="POST"
+                                            onsubmit="return confirm('Hapus paket {{ $p->nama_paket }}?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" title="Hapus"
+                                                class="p-1.5 rounded-md bg-red-100 hover:bg-red-200 text-red-700 transition">
+                                                <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
                             </div>
                         @empty
                             <p class="text-sm text-gray-400">Belum ada paket.</p>
                         @endforelse
+
+                        <a href="{{ route('superadmin.paket.create') }}"
+                            class="mt-4 w-full py-2 px-4 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium transition flex items-center justify-center gap-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Tambah Paket</span>
+                        </a>
                     </div>
 
-                    <a href="{{ route('superadmin.paket.create') }}"
-                        class="mt-4 w-full py-2 px-4 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium transition flex items-center justify-center gap-2">
-                        <i data-lucide="plus" class="w-4 h-4"></i>
-                        <span>Tambah Paket</span>
-                    </a>
                 </div>
-
             </div>
-        </div>
-    @endsection
+        @endsection

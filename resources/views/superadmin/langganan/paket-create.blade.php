@@ -40,9 +40,18 @@
                     <label for="batas_siswa" class="block text-sm font-medium text-gray-700 mb-1">
                         Batas Siswa <span class="text-gray-400 font-normal">(kosongkan jika tanpa batas)</span>
                     </label>
-                    <input type="number" id="batas_siswa" name="batas_siswa" value="{{ old('batas_siswa') }}" min="1"
-                        placeholder="Contoh: 500"
+                    <input type="number" id="batas_siswa" name="batas_siswa" value="{{ old('batas_siswa') }}"
+                        min="1" placeholder="Contoh: 500"
                         class="w-full px-3.5 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20">
+                </div>
+
+                <div>
+                    <label for="periode" class="block text-sm font-medium text-gray-700 mb-1">Periode Langganan</label>
+                    <select id="periode" name="periode" required
+                        class="w-full px-3.5 py-2 rounded-lg border border-gray-300 text-sm bg-white focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20">
+                        <option value="bulanan" @selected(old('periode', 'bulanan') === 'bulanan')>Bulanan</option>
+                        <option value="tahunan" @selected(old('periode') === 'tahunan')>Tahunan</option>
+                    </select>
                 </div>
 
                 <div>
@@ -51,7 +60,8 @@
                     </label>
                     <div class="relative">
                         <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-500">Rp</span>
-                        <input type="number" id="harga" name="harga" value="{{ old('harga', 0) }}" min="0" required
+                        <input type="number" id="harga" name="harga" value="{{ old('harga', 0) }}" min="0"
+                            required
                             class="w-full pl-10 pr-3.5 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20">
                     </div>
                 </div>

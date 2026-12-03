@@ -20,13 +20,18 @@
 
                 @switch($langganan->status_tampil)
                     @case('aktif')
-                        <span class="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-[#16434A]/10 text-[#16434A] border border-[#16434A]/20">Aktif</span>
+                        <span
+                            class="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-[#16434A]/10 text-[#16434A] border border-[#16434A]/20">Aktif</span>
                     @break
+
                     @case('kadaluarsa')
-                        <span class="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">Kadaluarsa</span>
+                        <span
+                            class="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">Kadaluarsa</span>
                     @break
+
                     @default
-                        <span class="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-500 border border-gray-200">Nonaktif</span>
+                        <span
+                            class="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-500 border border-gray-200">Nonaktif</span>
                 @endswitch
             </div>
 
@@ -38,12 +43,14 @@
                 <dl class="grid grid-cols-2 gap-y-4 gap-x-6 text-sm">
                     <div>
                         <dt class="text-gray-500">Paket</dt>
-                        <dd class="font-medium">{{ $langganan->paket->nama_paket ?? '-' }}</dd>
+                        <dd class="font-medium">{{{ ucfirst($langganan->paket->periode ?? '-') }}}  </dd>
                     </div>
                     <div>
                         <dt class="text-gray-500">Harga</dt>
                         <dd class="font-medium">
-                            {{ ($langganan->paket->harga ?? 0) > 0 ? 'Rp ' . number_format($langganan->paket->harga, 0, ',', '.') : 'Gratis' }}
+                            {{ ($langganan->paket->harga ?? 0) > 0
+                                ? 'Rp ' . number_format($langganan->paket->harga, 0, ',', '.') . ' / ' . $langganan->paket->satuan_periode
+                                : 'Gratis' }}
                         </dd>
                     </div>
                     <div>
@@ -108,7 +115,8 @@
                     <i data-lucide="users" class="w-4 h-4 text-[#2563EB]"></i> Admin Sekolah
                 </h2>
                 @forelse ($admins as $admin)
-                    <div class="flex items-center justify-between py-2 text-sm {{ ! $loop->last ? 'border-b border-gray-100' : '' }}">
+                    <div
+                        class="flex items-center justify-between py-2 text-sm {{ !$loop->last ? 'border-b border-gray-100' : '' }}">
                         <div>
                             <p class="font-medium text-gray-800">{{ $admin->name }}</p>
                             <p class="text-xs text-gray-500">{{ $admin->email }}</p>
