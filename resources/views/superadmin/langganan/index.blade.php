@@ -152,7 +152,8 @@
                                         </a>
 
                                         <form action="{{ route('superadmin.paket.destroy', $p->id_paket) }}" method="POST"
-                                            onsubmit="return confirm('Hapus paket {{ $p->nama_paket }}?')">
+                                            data-confirm-delete data-title="Hapus Paket?" data-item="{{ $p->nama_paket }}"
+                                            data-text="Paket :item akan dihapus permanen.">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" title="Hapus"

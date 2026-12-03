@@ -59,7 +59,8 @@
                                 <td class="px-4 py-3">{{ $admin->name }}</td>
                                 <td class="px-4 py-3">{{ $admin->email }}</td>
                                 <td class="px-4 py-3">
-                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-[#2563EB]/10 text-[#2563EB]">
+                                    <span
+                                        class="px-2.5 py-1 rounded-full text-xs font-medium bg-[#2563EB]/10 text-[#2563EB]">
                                         {{ $admin->role }}
                                     </span>
                                 </td>
@@ -76,8 +77,8 @@
                                             <span>Edit</span>
                                         </a>
                                         <form action="{{ route('superadmin.admin-sekolah.destroy', $admin->id) }}"
-                                            method="POST"
-                                            onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun admin sekolah ini?')">
+                                            method="POST" data-confirm-delete data-title="Hapus Admin Sekolah?"
+                                            data-item="{{ $admin->name }}" data-text="Admin :item akan dihapus permanen.">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit"
