@@ -15,10 +15,16 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\ProfilSekolahController;
 use App\Http\Controllers\SiswaController;
 use App\Http\Controllers\JurusanController;
+use App\Models\Paket;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn() => view('beranda'))->name('beranda');
+// Route::get('/', fn() => view('beranda'))->name('beranda');
+Route::get('/', function () {
+    $daftarPaket = Paket::orderBy('harga')->get();
+
+    return view('beranda', compact('daftarPaket'));
+})->name('beranda');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -100,6 +106,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/langganan/{id}', [LanggananController::class, 'show'])->name('superadmin.langganan.show');
         Route::get('/paket/create', [LanggananController::class, 'createPaket'])->name('superadmin.paket.create');
         Route::post('/paket', [LanggananController::class, 'storePaket'])->name('superadmin.paket.store');
+        Route::get('/paket/{id}/edit', [LanggananController::class, 'editPaket'])->name('superadmin.paket.edit');
+        Route::put('/paket/{id}', [LanggananController::class, 'updatePaket'])->name('superadmin.paket.update');
+        Route::delete('/paket/{id}', [LanggananController::class, 'destroyPaket'])->name('superadmin.paket.destroy');
 
         // Log Sistem
         Route::get('/log', fn() => view('superadmin.log.index'))->name('superadmin.log');

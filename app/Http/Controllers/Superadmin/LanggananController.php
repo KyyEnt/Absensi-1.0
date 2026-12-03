@@ -7,6 +7,7 @@ use App\Models\Langganan;
 use App\Models\Paket;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class LanggananController extends Controller
 {
@@ -48,11 +49,11 @@ class LanggananController extends Controller
         return view('superadmin.langganan.show', compact('langganan', 'admins', 'sisaHari'));
     }
 
-    
-    
-    
-    
-    
+
+
+
+
+
     public function createPaket()
     {
         return view('superadmin.langganan.paket-create');
@@ -64,16 +65,70 @@ class LanggananController extends Controller
             'nama_paket'  => ['required', 'string', 'max:50', 'unique:paket,nama_paket'],
             'batas_siswa' => ['nullable', 'integer', 'min:1'],
             'harga'       => ['required', 'integer', 'min:0'],
+            'periode' => ['required', Rule::in(['bulanan', 'tahunan'])],
         ]);
 
         Paket::create([
             'nama_paket'  => $validated['nama_paket'],
             'batas_siswa' => $validated['batas_siswa'] ?? null, // kosong = tanpa batas
             'harga'       => $validated['harga'],
+            'periode' => $validated['periode'],
         ]);
 
         return redirect()
             ->route('superadmin.langganan')
             ->with('success', 'Paket berhasil ditambahkan.');
+    }
+
+    public function editPaket($id)
+    {
+        $paket = Paket::findOrFail($id);
+
+        return view('superadmin.langganan.paket-edit', compact('paket'));
+    }
+
+    public function updatePaket(Request $request, $id)
+    {
+        $paket = Paket::findOrFail($id);
+
+        $validated = $request->validate([
+            'nama_paket'  => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('paket', 'nama_paket')->ignore($paket->id_paket, 'id_paket')
+            ],
+            'batas_siswa' => ['nullable', 'integer', 'min:1'],
+            'harga'       => ['required', 'integer', 'min:0'],
+            'periode' => ['required', Rule::in(['bulanan', 'tahunan'])],
+        ]);
+
+        $paket->update([
+            'nama_paket'  => $validated['nama_paket'],
+            'batas_siswa' => $validated['batas_siswa'] ?? null,
+            'harga'       => $validated['harga'],
+            'periode' => ['required', Rule::in(['bulanan', 'tahunan'])],
+        ]);
+
+        return redirect()
+            ->route('superadmin.langganan')
+            ->with('success', 'Paket berhasil diperbarui.');
+    }
+
+    public function destroyPaket($id)
+    {
+        $paket = Paket::findOrFail($id);
+
+        if (Langganan::where('id_paket', $paket->id_paket)->exists()) {
+            return redirect()
+                ->route('superadmin.langganan')
+                ->with('error', 'Paket "' . $paket->nama_paket . '" masih dipakai langganan sekolah, jadi tidak bisa dihapus.');
+        }
+
+        $paket->delete();
+
+        return redirect()
+            ->route('superadmin.langganan')
+            ->with('success', 'Paket berhasil dihapus.');
     }
 }
