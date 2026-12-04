@@ -16,5 +16,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+        // Email: adis@gmail.com
+        // Password: 12345678
     }
 }

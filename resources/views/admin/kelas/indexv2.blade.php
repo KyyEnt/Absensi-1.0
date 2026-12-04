@@ -256,8 +256,8 @@
                             </button>
                             <form method="POST"
                                   action="{{ route('admin.jurusan.destroy', $jurusan->id_jurusan) }}"
-                                  onsubmit="return confirm('Hapus jurusan {{ $jurusan->nama_jurusan }}?');"
-                                  class="inline">
+                                  data-confirm-delete data-title="Hapus jurusan" data-item="{{ $jurusan->nama_jurusan }}";
+                                  data-text="Jurusan :item akan dihapus">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit"

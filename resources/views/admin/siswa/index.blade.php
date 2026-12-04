@@ -98,7 +98,7 @@
                                 <div class="flex items-center justify-center gap-2">
                                     <a href="{{ route('admin.siswa.show', $item->id_siswa) }}" class="px-2.5 py-1 text-xs border border-gray-300 bg-white text-gray-700 rounded hover:bg-gray-50 transition">Detail</a>
                                     <a href="{{ route('admin.siswa.edit', $item->id_siswa) }}" class="px-2.5 py-1 text-xs border border-gray-300 bg-white text-gray-700 rounded hover:bg-gray-50 transition">Edit</a>
-                                    <form action="{{ route('admin.siswa.destroy', $item->id_siswa) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus data siswa ini?')" class="inline">
+                                    <form action="{{ route('admin.siswa.destroy', $item->id_siswa) }}" method="POST" data-confirm-delete data-title="Hapus siswa" data-item="{{ $item->nama_siswa }}" data-text="Siswa :item akan dihapus">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="px-2.5 py-1 text-xs border border-red-300 bg-white text-red-600 rounded hover:bg-red-50 transition">Hapus</button>
