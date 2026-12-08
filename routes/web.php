@@ -16,10 +16,8 @@ use App\Http\Controllers\ProfilSekolahController;
 use App\Http\Controllers\SiswaController;
 use App\Http\Controllers\JurusanController;
 use App\Models\Paket;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// Route::get('/', fn() => view('beranda'))->name('beranda');
 Route::get('/', function () {
     $daftarPaket = Paket::orderBy('harga')->get();
 
@@ -54,12 +52,16 @@ Route::middleware('auth')->group(function () {
         // Laporan
         Route::get('/laporan', [LaporanController::class, 'index'])->name('admin.laporan');
 
-        // Kelas (export & store harus didaftarkan sebelum /kelas/{id})
+        // Kelas (export, store, bulk siswa harus didaftarkan sebelum /kelas/{id})
         Route::get('/kelas', [KelasController::class, 'index'])->name('admin.kelas');
         Route::get('/kelas/export', [KelasController::class, 'export'])->name('admin.kelas.export');
         Route::post('/kelas', [KelasController::class, 'store'])->name('admin.kelas.store');
         Route::get('/kelas/{id}', [KelasController::class, 'show'])->whereNumber('id')->name('admin.kelas.show');
-        Route::get('/kelasv2', fn() => redirect()->route('admin.kelas'))->name('admin.kelasv2');
+        Route::post('/kelas/{id}/siswa/bulk', [KelasController::class, 'bulkStoreSiswa'])->whereNumber('id')->name('admin.kelas.siswa.bulk');
+        Route::delete('/kelas/{id}/anggota/{idAnggotaKelas}', [KelasController::class, 'removeAnggota'])
+            ->whereNumber(['id', 'idAnggotaKelas'])
+            ->name('admin.kelas.anggota.destroy');
+        Route::get('/kelasv2', fn () => redirect()->route('admin.kelas'))->name('admin.kelasv2');
 
         // Jurusan (dikelola dari halaman Kelas)
         Route::post('/jurusan', [JurusanController::class, 'store'])->name('admin.jurusan.store');
@@ -88,9 +90,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:super_admin')->prefix('superadmin')->group(function () {
-
-        Route::get('/dashboard', fn() => view('superadmin.dashboard'))->name('superadmin.dashboard');
-        // Route::get('/sekolah', fn() => view('superadmin.sekolah.index'))->name('superadmin.sekolah');
+        Route::get('/dashboard', fn () => view('superadmin.dashboard'))->name('superadmin.dashboard');
 
         // Admin Sekolah
         Route::get('/admin-sekolah', [AdminSekolahController::class, 'index'])->name('superadmin.admin-sekolah');
@@ -111,10 +111,9 @@ Route::middleware('auth')->group(function () {
         Route::delete('/paket/{id}', [LanggananController::class, 'destroyPaket'])->name('superadmin.paket.destroy');
 
         // Log Sistem
-        Route::get('/log', fn() => view('superadmin.log.index'))->name('superadmin.log');
+        Route::get('/log', fn () => view('superadmin.log.index'))->name('superadmin.log');
 
         // Pengaturan
-        Route::get('/pengaturan', fn() => view('superadmin.pengaturan.index'))->name('superadmin.pengaturan');
         Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('superadmin.pengaturan');
         Route::put('/pengaturan/umum', [PengaturanController::class, 'updateUmum'])->name('superadmin.pengaturan.umum');
         Route::put('/pengaturan/profil', [PengaturanController::class, 'updateProfil'])->name('superadmin.pengaturan.profil');
@@ -122,6 +121,5 @@ Route::middleware('auth')->group(function () {
         Route::post('/pengaturan/backup', [BackupController::class, 'store'])->name('superadmin.backup.store');
         Route::get('/pengaturan/backup/{file}', [BackupController::class, 'download'])->name('superadmin.backup.download');
         Route::delete('/pengaturan/backup/{file}', [BackupController::class, 'destroy'])->name('superadmin.backup.destroy');
-        Route::get('/log', fn() => view('superadmin.log.index'))->name('superadmin.log');
     });
 });
