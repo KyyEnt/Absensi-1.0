@@ -4,7 +4,6 @@
 
 @section('content')
 @php
-    // Parameter untuk link tab (tanpa tingkat) dan untuk ekspor (lengkap)
     $qs     = collect($filters)->only(['tanggal', 'id_jurusan', 'urutan', 'search'])->filter()->all();
     $qsFull = collect($filters)->only(['tanggal', 'tingkat', 'id_jurusan', 'urutan', 'search'])->filter()->all();
     $labelAlpa = $isHariIni ? 'Belum Hadir' : 'Alpa';
@@ -105,7 +104,6 @@
         <input type="hidden" name="tingkat" value="{{ $filters['tingkat'] }}">
 
         <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
-            <!-- Pilihan Tingkat Kelas -->
             <div class="flex items-center gap-2" id="gradeTabs">
                 @foreach ($tingkatList as $tingkat)
                     @php $aktif = $filters['tingkat'] === $tingkat; @endphp
@@ -114,7 +112,6 @@
                 @endforeach
             </div>
 
-            <!-- Filter Tanggal, Jurusan & Urutan -->
             <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
                 <input type="date" name="tanggal" value="{{ $filters['tanggal'] }}" max="{{ now()->toDateString() }}" aria-label="Tanggal rekap"
                     class="auto-submit text-sm font-medium text-gray-700 bg-gray-50 px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -136,7 +133,6 @@
             </div>
         </div>
 
-        <!-- Kolom pencarian (dibuka tombol Cari) -->
         <div id="barisCari" class="{{ filled($filters['search'] ?? null) ? 'flex' : 'hidden' }} items-center gap-3 mt-4 pt-4 border-t border-gray-100">
             <input type="search" name="search" id="inputCari" value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama kelas, lalu tekan Enter..."
                    class="flex-1 px-4 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -147,7 +143,7 @@
         </div>
     </form>
 
-    <!-- Tabel Rekap Kelas (data dari database) -->
+    <!-- Tabel Rekap Kelas -->
     <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
@@ -155,6 +151,7 @@
                     <tr>
                         <th class="px-6 py-4 font-semibold">No</th>
                         <th class="px-6 py-4 font-semibold">Nama Kelas</th>
+                        <th class="px-6 py-4 font-semibold">Jurusan</th>
                         <th class="px-6 py-4 font-semibold text-center">Hadir</th>
                         <th class="px-6 py-4 font-semibold text-center">Izin / Sakit</th>
                         <th class="px-6 py-4 font-semibold text-center">{{ $labelAlpa }}</th>
@@ -167,6 +164,7 @@
                         <tr class="hover:bg-gray-50 transition cursor-pointer" onclick="window.location='{{ $detailUrl }}'">
                             <td class="px-6 py-4">{{ $kelasList->firstItem() + $index }}</td>
                             <td class="px-6 py-4 font-bold text-gray-900">{{ $kelas->nama_kelas }}</td>
+                            <td class="px-6 py-4 text-gray-600">{{ $kelas->nama_jurusan ?? '-' }}</td>
                             <td class="px-6 py-4 text-center font-medium text-[#097706]">{{ $kelas->hadir }}</td>
                             <td class="px-6 py-4 text-center font-medium text-orange-500">{{ $kelas->izin }}</td>
                             <td class="px-6 py-4 text-center font-medium text-[#DC2626]">{{ $kelas->alpa }}</td>
@@ -178,7 +176,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center">
+                            <td colspan="7" class="px-6 py-12 text-center">
                                 @if ($adaFilter)
                                     <p class="font-medium text-gray-700">Tidak ada kelas yang cocok dengan filter</p>
                                     <p class="text-sm text-gray-500 mt-1">Ubah jurusan atau kata kunci pencarian.</p>
@@ -243,20 +241,20 @@
         </div>
 
         <div class="p-6 max-h-[65vh] overflow-y-auto space-y-2.5">
-            @forelse ($jurusanList as $jurusan)
-                <div class="p-3 rounded-lg border border-gray-200 bg-gray-50/70" x-data>
+            @forelse ($jurusanList as $jurusanItem)
+                <div class="p-3 rounded-lg border border-gray-200 bg-gray-50/70">
                     <!-- Mode Tampil -->
-                    <div id="jurusanView-{{ $jurusan->id_jurusan }}" class="flex items-center justify-between gap-3">
-                        <span class="text-sm font-medium text-gray-800">{{ $jurusan->nama_jurusan }}</span>
+                    <div id="jurusanView-{{ $jurusanItem->id_jurusan }}" class="flex items-center justify-between gap-3">
+                        <span class="text-sm font-medium text-gray-800">{{ $jurusanItem->nama_jurusan }}</span>
                         <div class="flex items-center gap-2 shrink-0">
                             <button type="button"
-                                    onclick="toggleEditJurusan({{ $jurusan->id_jurusan }}, true)"
+                                    onclick="toggleEditJurusan({{ $jurusanItem->id_jurusan }}, true)"
                                     class="px-2.5 py-1 text-xs font-medium bg-white border border-gray-300 rounded-md text-gray-700 hover:bg-gray-100 transition cursor-pointer">
                                 Edit
                             </button>
                             <form method="POST"
-                                  action="{{ route('admin.jurusan.destroy', $jurusan->id_jurusan) }}"
-                                  onsubmit="return confirm('Hapus jurusan {{ $jurusan->nama_jurusan }}?');"
+                                  action="{{ route('admin.jurusan.destroy', $jurusanItem->id_jurusan) }}"
+                                  onsubmit="return confirm('Hapus jurusan {{ $jurusanItem->nama_jurusan }}?');"
                                   class="inline">
                                 @csrf
                                 @method('DELETE')
@@ -269,16 +267,16 @@
                     </div>
 
                     <!-- Mode Edit -->
-                    <form id="jurusanEdit-{{ $jurusan->id_jurusan }}"
+                    <form id="jurusanEdit-{{ $jurusanItem->id_jurusan }}"
                           method="POST"
-                          action="{{ route('admin.jurusan.update', $jurusan->id_jurusan) }}"
+                          action="{{ route('admin.jurusan.update', $jurusanItem->id_jurusan) }}"
                           class="hidden flex items-center gap-2">
                         @csrf
                         @method('PUT')
                         <input type="hidden" name="_form" value="lihat_jurusan">
                         <input type="text"
                                name="nama_jurusan"
-                               value="{{ $jurusan->nama_jurusan }}"
+                               value="{{ $jurusanItem->nama_jurusan }}"
                                maxlength="100"
                                required
                                class="flex-1 px-3 py-1.5 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -287,7 +285,7 @@
                             Simpan
                         </button>
                         <button type="button"
-                                onclick="toggleEditJurusan({{ $jurusan->id_jurusan }}, false)"
+                                onclick="toggleEditJurusan({{ $jurusanItem->id_jurusan }}, false)"
                                 class="px-2.5 py-1.5 text-xs font-medium bg-white border border-gray-300 text-gray-600 rounded-lg hover:bg-gray-100 transition cursor-pointer">
                             Batal
                         </button>
@@ -311,8 +309,8 @@
      role="dialog" aria-modal="true" aria-labelledby="judulModalKelas">
     <div class="w-full max-w-md bg-white rounded-xl shadow-xl border border-gray-200">
         <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-            <h2 id="judulModalKelas" class="text-lg font-semibold text-gray-900">Tambah kelas</h2>
-            <button type="button" data-tutup-modal class="text-gray-400 hover:text-gray-700 text-2xl leading-none" aria-label="Tutup">&times;</button>
+            <h2 id="judulModalKelas" class="text-lg font-semibold text-gray-900">Tambah Kelas</h2>
+            <button type="button" data-tutup-modal class="text-gray-400 hover:text-gray-700 text-2xl leading-none cursor-pointer" aria-label="Tutup">&times;</button>
         </div>
 
         <form method="POST" action="{{ route('admin.kelas.store') }}" class="px-6 py-5 space-y-4">
@@ -333,8 +331,25 @@
                 </div>
             @endif
 
+            <!-- ========================================== -->
+            <!-- TAMBAHKAN DROPDOWN JURUSAN DI SINI         -->
+            <!-- ========================================== -->
             <div>
-                <label for="nama_kelas" class="block text-sm font-medium text-gray-700 mb-1">Nama kelas</label>
+                <label for="id_jurusan" class="block text-sm font-medium text-gray-700 mb-1">Jurusan <span class="text-red-500">*</span></label>
+                <select id="id_jurusan" name="id_jurusan" required
+                        class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">-- Pilih Jurusan --</option>
+                    @foreach ($jurusanList as $jrs)
+                        <option value="{{ $jrs->id_jurusan }}" @selected(old('id_jurusan') == $jrs->id_jurusan)>
+                            {{ $jrs->nama_jurusan }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('id_jurusan') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+                <label for="nama_kelas" class="block text-sm font-medium text-gray-700 mb-1">Nama Kelas</label>
                 <input id="nama_kelas" type="text" name="nama_kelas" value="{{ old('nama_kelas') }}" maxlength="50" required
                        placeholder="Contoh: X RPL 2"
                        class="w-full px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 {{ $errors->has('nama_kelas') ? 'border-red-400' : 'border-gray-300' }}">
@@ -364,8 +379,8 @@
             <p class="text-xs text-gray-500">Siswa dimasukkan ke kelas ini lewat menu Data Siswa.</p>
 
             <div class="flex justify-end gap-3 pt-2">
-                <button type="button" data-tutup-modal class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition">Batal</button>
-                <button type="submit" class="px-4 py-2 bg-[#2563EB] text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">Simpan kelas</button>
+                <button type="button" data-tutup-modal class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition cursor-pointer">Batal</button>
+                <button type="submit" class="px-4 py-2 bg-[#2563EB] text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition cursor-pointer">Simpan Kelas</button>
             </div>
         </form>
     </div>
@@ -391,12 +406,10 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        // Tanggal, jurusan, dan urutan langsung diterapkan saat diubah
         document.querySelectorAll('#filterForm .auto-submit').forEach(function (el) {
             el.addEventListener('change', function () { document.getElementById('filterForm').submit(); });
         });
 
-        // Tombol Cari membuka / menutup kolom pencarian
         const barisCari = document.getElementById('barisCari');
         document.getElementById('btnCari').addEventListener('click', function () {
             barisCari.classList.toggle('hidden');
@@ -406,39 +419,46 @@
 
         // Modal tambah kelas
         const modal = document.getElementById('modalTambahKelas');
-        const buka = function () {
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            document.getElementById('nama_kelas').focus();
-        };
-        const tutup = function () {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        };
+        if (modal) {
+            const buka = function () {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                const inputNama = document.getElementById('nama_kelas');
+                if (inputNama) inputNama.focus();
+            };
+            const tutup = function () {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
 
-        document.getElementById('btnTambahKelas').addEventListener('click', buka);
-        modal.querySelectorAll('[data-tutup-modal]').forEach(function (el) { el.addEventListener('click', tutup); });
-        modal.addEventListener('click', function (e) { if (e.target === modal) tutup(); });
+            document.getElementById('btnTambahKelas').addEventListener('click', buka);
+            modal.querySelectorAll('[data-tutup-modal]').forEach(function (el) { el.addEventListener('click', tutup); });
+            modal.addEventListener('click', function (e) { if (e.target === modal) tutup(); });
+        }
 
         // Modal lihat jurusan
         const modalJurusan = document.getElementById('modalLihatJurusan');
-        const bukaJurusan = function () {
-            modalJurusan.classList.remove('hidden');
-            modalJurusan.classList.add('flex');
-        };
-        const tutupJurusan = function () {
-            modalJurusan.classList.add('hidden');
-            modalJurusan.classList.remove('flex');
-        };
+        if (modalJurusan) {
+            const bukaJurusan = function () {
+                modalJurusan.classList.remove('hidden');
+                modalJurusan.classList.add('flex');
+            };
+            const tutupJurusan = function () {
+                modalJurusan.classList.add('hidden');
+                modalJurusan.classList.remove('flex');
+            };
 
-        document.getElementById('btnLihatJurusan').addEventListener('click', bukaJurusan);
-        modalJurusan.querySelectorAll('[data-tutup-jurusan]').forEach(function (el) { el.addEventListener('click', tutupJurusan); });
-        modalJurusan.addEventListener('click', function (e) { if (e.target === modalJurusan) tutupJurusan(); });
+            document.getElementById('btnLihatJurusan').addEventListener('click', bukaJurusan);
+            modalJurusan.querySelectorAll('[data-tutup-jurusan]').forEach(function (el) { el.addEventListener('click', tutupJurusan); });
+            modalJurusan.addEventListener('click', function (e) { if (e.target === modalJurusan) tutupJurusan(); });
+        }
 
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
-                tutup();
-                tutupJurusan();
+                const modalTambah = document.getElementById('modalTambahKelas');
+                const modalJrs = document.getElementById('modalLihatJurusan');
+                if (modalTambah) { modalTambah.classList.add('hidden'); modalTambah.classList.remove('flex'); }
+                if (modalJrs) { modalJrs.classList.add('hidden'); modalJrs.classList.remove('flex'); }
             }
         });
     });

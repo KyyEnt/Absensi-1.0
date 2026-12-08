@@ -278,13 +278,7 @@ class KelasController extends Controller
 
         abort_if(! $kelas, 404);
 
-        $filters = $request->validate(['tanggal' => ['nullable', 'date_format:Y-m-d']]);
-        $tanggal = Carbon::parse($filters['tanggal'] ?? $this->resolveDefaultDate($ctx));
-        $mulai   = $tanggal->copy()->startOfDay()->toDateTimeString();
-        $akhir   = $tanggal->copy()->addDay()->startOfDay()->toDateTimeString();
-        $hari    = $tanggal->toDateString();
-        $sudahBerlangsung = $tanggal->lte(Carbon::today());
-
+        // Ambil daftar siswa murni di kelas tersebut tanpa pengecekan status absensi/izin harian
         $siswa = DB::table('anggota_kelas as ak')
             ->join('siswa', 'siswa.id_siswa', '=', 'ak.id_siswa')
             ->leftJoin('jurusan', 'jurusan.id_jurusan', '=', 'ak.id_jurusan')
@@ -295,56 +289,20 @@ class KelasController extends Controller
             ->select(
                 'siswa.id_siswa',
                 'siswa.nis',
+                'siswa.nisn',
                 'siswa.nama_siswa',
                 'siswa.jenis_kelamin',
+                'siswa.no_telp',
                 'jurusan.nama_jurusan',
                 'guru.nama_guru',
                 'ak.id_anggota_kelas'
             )
-            ->selectSub(
-                DB::table('absensi as a')
-                    ->selectRaw('MIN(a.waktu_absensi)')
-                    ->whereColumn('a.id_anggota_kelas', 'ak.id_anggota_kelas')
-                    ->where('a.waktu_absensi', '>=', $mulai)
-                    ->where('a.waktu_absensi', '<', $akhir),
-                'waktu_masuk'
-            )
-            ->selectSub(
-                DB::table('izin as i')
-                    ->select('i.jenis_izin')
-                    ->whereColumn('i.id_anggota_kelas', 'ak.id_anggota_kelas')
-                    ->where('i.status_izin', 'Disetujui')
-                    ->where('i.jenis_izin', '<>', 'Alpha')
-                    ->whereRaw('? BETWEEN i.tanggal_mulai AND i.tanggal_selesai', [$hari])
-                    ->limit(1),
-                'jenis_izin'
-            )
             ->orderBy('siswa.nama_siswa')
-            ->get()
-            ->map(function ($row) use ($sudahBerlangsung) {
-                $row->status = match (true) {
-                    ! $sudahBerlangsung        => 'belum_berlangsung',
-                    $row->waktu_masuk !== null => 'hadir',
-                    $row->jenis_izin !== null  => 'izin',
-                    default                    => 'alpa',
-                };
-
-                return $row;
-            });
-
-        $ringkasan = [
-            'total' => $siswa->count(),
-            'hadir' => $siswa->where('status', 'hadir')->count(),
-            'izin'  => $siswa->where('status', 'izin')->count(),
-            'alpa'  => $siswa->where('status', 'alpa')->count(),
-        ];
+            ->get();
 
         return view('admin.kelas.show', [
             'kelas'     => $kelas,
             'siswa'     => $siswa,
-            'ringkasan' => $ringkasan,
-            'tanggal'   => $tanggal,
-            'isHariIni' => $tanggal->isToday(),
             'jurusan'   => $siswa->pluck('nama_jurusan')->filter()->first(),
             'waliKelas' => $siswa->pluck('nama_guru')->filter()->first(),
         ]);

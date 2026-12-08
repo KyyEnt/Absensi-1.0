@@ -59,7 +59,7 @@
                     <div>
                         <label for="wk_id_guru" class="block text-sm font-medium text-gray-700 mb-1">Guru Wali Kelas</label>
                         <select id="wk_id_guru" name="id_guru"
-                                class="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
+                                class="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB] select2-dropdown">
                             <option value="">-- Kosongkan Wali Kelas --</option>
                             @foreach ($semuaGuru as $g)
                                 <option value="{{ $g->id_guru }}">
@@ -123,9 +123,14 @@
                         </div>
 
                         <div>
-                            <label for="status_guru" class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                            <input type="text" id="status_guru" name="status_guru" value="{{ old('status_guru', 'PNS') }}" placeholder="PNS / PPPK / Honorer"
-                                   class="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
+                            <label for="status_guru" class="block text-sm font-medium text-gray-700 mb-1">Status / Jabatan <span class="text-red-500">*</span></label>
+                            <select id="status_guru" name="status_guru" required
+                                    class="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
+                                <option value="">-- Pilih Status --</option>
+                                <option value="PNS" {{ old('status_guru') === 'PNS' ? 'selected' : '' }}>PNS</option>
+                                <option value="PPPK" {{ old('status_guru') === 'PPPK' ? 'selected' : '' }}>PPPK</option>
+                                <option value="Honorer" {{ old('status_guru') === 'Honorer' ? 'selected' : '' }}>Honorer</option>
+                            </select>
                         </div>
                     </div>
 
@@ -201,7 +206,7 @@
                                         Edit
                                     </button>
                                     <form action="{{ route('admin.guru.destroy', $guru->id_guru) }}" method="POST" class="inline"
-                                          onsubmit="return confirm('Yakin ingin menghapus data guru ini?')">
+                                          data-confirm-delete data-title="Hapus Data Guru?" data-item="{{ $guru->nama_guru }}">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="px-2.5 py-1 text-xs border border-red-300 bg-white text-red-600 rounded hover:bg-red-50 transition cursor-pointer">
@@ -262,9 +267,14 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                    <input type="text" id="edit_status_guru" name="status_guru"
-                           class="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Status / Jabatan <span class="text-red-500">*</span></label>
+                    <select id="edit_status_guru" name="status_guru" required
+                            class="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+                        <option value="">-- Pilih Status --</option>
+                        <option value="PNS">PNS</option>
+                        <option value="PPPK">PPPK</option>
+                        <option value="Honorer">Honorer</option>
+                    </select>
                 </div>
             </div>
 
@@ -275,7 +285,7 @@
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <label class="block text-sm font-medium text-gray-700 bg-white mb-1">Email</label>
                 <input type="email" id="edit_email" name="email"
                        class="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm">
             </div>
@@ -290,8 +300,19 @@
 @endsection
 
 @push('scripts')
+{{-- Tambahan Select2 CDN & Inisialisasi --}}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // Inisialisasi Select2 jika diinginkan pada dropdown tertentu
+        if (window.jQuery && $.fn.select2) {
+            $('.select2-dropdown').select2({
+                width: '100%'
+            });
+        }
+
         const selectKelasWk = document.getElementById('wk_id_kelas');
         const selectGuruWk = document.getElementById('wk_id_guru');
 
@@ -299,6 +320,9 @@
             const sinkronWaliKelas = () => {
                 const selectedOpt = selectKelasWk.options[selectKelasWk.selectedIndex];
                 selectGuruWk.value = selectedOpt ? (selectedOpt.dataset.wali || '') : '';
+                if (window.jQuery && $(selectGuruWk).data('select2')) {
+                    $(selectGuruWk).trigger('change');
+                }
             };
             selectKelasWk.addEventListener('change', sinkronWaliKelas);
         }
