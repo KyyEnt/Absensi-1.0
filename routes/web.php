@@ -55,12 +55,17 @@ Route::middleware('auth')->group(function () {
 
         // Laporan
         Route::get('/laporan', [LaporanController::class, 'index'])->name('admin.laporan');
+        Route::get('/laporan/index', [LaporanController::class, 'index'])->name('admin.laporan.index');
+        Route::get('/laporan/export-excel', [LaporanController::class, 'exportExcel'])->name('admin.laporan.export.excel');
+        Route::get('/laporan/export-pdf', [LaporanController::class, 'exportPdf'])->name('admin.laporan.export.pdf');
 
         // Kelas (export, store, bulk siswa harus didaftarkan sebelum /kelas/{id})
         Route::get('/kelas', [KelasController::class, 'index'])->name('admin.kelas');
         Route::get('/kelas/export', [KelasController::class, 'export'])->name('admin.kelas.export');
         Route::post('/kelas', [KelasController::class, 'store'])->name('admin.kelas.store');
         Route::get('/kelas/{id}', [KelasController::class, 'show'])->whereNumber('id')->name('admin.kelas.show');
+        Route::put('/kelas/{id}', [KelasController::class, 'update'])->whereNumber('id')->name('admin.kelas.update');
+        Route::delete('/kelas/{id}', [KelasController::class, 'destroy'])->whereNumber('id')->name('admin.kelas.destroy');
         Route::post('/kelas/{id}/siswa/bulk', [KelasController::class, 'bulkStoreSiswa'])->whereNumber('id')->name('admin.kelas.siswa.bulk');
         Route::delete('/kelas/{id}/anggota/{idAnggotaKelas}', [KelasController::class, 'removeAnggota'])
             ->whereNumber(['id', 'idAnggotaKelas'])

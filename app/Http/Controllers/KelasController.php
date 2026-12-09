@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Absensi;
-use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -66,73 +64,37 @@ class KelasController extends Controller
     }
 
     /**
-     * Menentukan tanggal default jika query `tanggal` tidak dikirim.
-     */
-    private function resolveDefaultDate(array $ctx): string
-    {
-        $today = Carbon::today()->toDateString();
-
-        $hasToday = Absensi::whereDate('waktu_absensi', $today)
-            ->whereHas('anggotaKelas', function ($q) use ($ctx) {
-                if (! $ctx['isSuperAdmin']) {
-                    $q->where('id_sekolah', $ctx['idSekolah']);
-                }
-            })->exists();
-
-        if ($hasToday) {
-            return $today;
-        }
-
-        $latest = Absensi::whereHas('anggotaKelas', function ($q) use ($ctx) {
-            if (! $ctx['isSuperAdmin']) {
-                $q->where('id_sekolah', $ctx['idSekolah']);
-            }
-        })->max('waktu_absensi');
-
-        return $latest ? Carbon::parse($latest)->toDateString() : $today;
-    }
-
-    /**
      * Validasi filter yang dipakai bersama oleh index() dan export().
      */
-    private function validatedFilters(Request $request, array $ctx): array
+    private function validatedFilters(Request $request): array
     {
         $filters = $request->validate([
-            'tanggal'    => ['nullable', 'date_format:Y-m-d'],
             'tingkat'    => ['nullable', Rule::in(self::TINGKAT)],
             'id_jurusan' => ['nullable', 'integer'],
-            'urutan'     => ['nullable', Rule::in(['terendah', 'tertinggi', 'nama'])],
+            'urutan'     => ['nullable', Rule::in(['nama', 'jumlah_siswa', 'jurusan'])],
             'search'     => ['nullable', 'string', 'max:100'],
         ]);
 
-        $filters['tanggal'] ??= $this->resolveDefaultDate($ctx);
-        $filters['tingkat'] ??= 'X';
-        $filters['urutan']  ??= 'nama';
+        if (! $request->has('tingkat')) {
+            $filters['tingkat'] = 'X';
+        } elseif (($filters['tingkat'] ?? '') === '') {
+            $filters['tingkat'] = null;
+        }
+
+        $filters['urutan'] ??= 'nama';
 
         return $filters;
     }
 
     /**
-     * Rekap kehadiran per kelas untuk satu tanggal.
+     * Mengambil informasi kelas: jurusan, wali kelas, dan jumlah siswa aktif.
      */
-    private function rekapKelas(array $filters, array $ctx): Collection
+    private function daftarKelas(array $filters, array $ctx): Collection
     {
-        $tanggal = Carbon::parse($filters['tanggal']);
-        $mulai   = $tanggal->copy()->startOfDay()->toDateTimeString();
-        $akhir   = $tanggal->copy()->addDay()->startOfDay()->toDateTimeString();
-        $hari    = $tanggal->toDateString();
-
-        $sudahTap = 'EXISTS (SELECT 1 FROM absensi a
-                             WHERE a.id_anggota_kelas = ak.id_anggota_kelas
-                               AND a.waktu_absensi >= ? AND a.waktu_absensi < ?)';
-
-        $punyaIzin = 'EXISTS (SELECT 1 FROM izin i
-                              WHERE i.id_anggota_kelas = ak.id_anggota_kelas
-                                AND i.status_izin = \'Disetujui\'
-                                AND i.jenis_izin <> \'Alpha\'
-                                AND ? BETWEEN i.tanggal_mulai AND i.tanggal_selesai)';
-
         $hasKelasJurusan = Schema::hasColumn('kelas', 'id_jurusan');
+        $hasKelasRombel  = Schema::hasColumn('kelas', 'rombel');
+        $hasKelasGuru    = Schema::hasColumn('kelas', 'id_guru');
+        $hasGuruTabel    = Schema::hasTable('guru');
 
         $query = DB::table('kelas')
             ->leftJoin('anggota_kelas as ak', function ($join) use ($ctx) {
@@ -151,22 +113,49 @@ class KelasController extends Controller
                 } else {
                     $join->on('jurusan.id_jurusan', '=', 'ak.id_jurusan');
                 }
-            })
-            ->select('kelas.id_kelas', 'kelas.nama_kelas', 'kelas.tingkat_kelas', 'kelas.angkatan')
-            ->selectRaw('COUNT(DISTINCT CASE WHEN s.id_siswa IS NOT NULL THEN ak.id_anggota_kelas END) AS total')
+            });
+
+        if ($hasGuruTabel && $hasKelasGuru) {
+            $query->leftJoin('guru as g_kelas', 'g_kelas.id_guru', '=', 'kelas.id_guru');
+        }
+        if ($hasGuruTabel && Schema::hasColumn('anggota_kelas', 'id_guru')) {
+            $query->leftJoin('guru as g_ak', 'g_ak.id_guru', '=', 'ak.id_guru');
+        }
+
+        $query->select(
+            'kelas.id_kelas',
+            'kelas.id_sekolah',
+            'kelas.nama_kelas',
+            'kelas.tingkat_kelas',
+            'kelas.angkatan'
+        )
+            ->selectRaw('COUNT(DISTINCT CASE WHEN s.id_siswa IS NOT NULL THEN ak.id_anggota_kelas END) AS jumlah_siswa')
+            ->selectRaw('MAX(jurusan.id_jurusan) AS relasi_id_jurusan')
             ->selectRaw('MAX(jurusan.nama_jurusan) AS nama_jurusan')
-            ->selectRaw(
-                "COUNT(DISTINCT CASE WHEN s.id_siswa IS NOT NULL AND {$sudahTap} THEN ak.id_anggota_kelas END) AS hadir",
-                [$mulai, $akhir]
-            )
-            ->selectRaw(
-                "COUNT(DISTINCT CASE WHEN s.id_siswa IS NOT NULL AND NOT {$sudahTap} AND {$punyaIzin} THEN ak.id_anggota_kelas END) AS izin",
-                [$mulai, $akhir, $hari]
-            )
-            ->groupBy('kelas.id_kelas', 'kelas.nama_kelas', 'kelas.tingkat_kelas', 'kelas.angkatan');
+            ->groupBy('kelas.id_kelas', 'kelas.id_sekolah', 'kelas.nama_kelas', 'kelas.tingkat_kelas', 'kelas.angkatan');
 
         if ($hasKelasJurusan) {
             $query->addSelect('kelas.id_jurusan')->groupBy('kelas.id_jurusan');
+        }
+
+        if ($hasKelasRombel) {
+            $query->addSelect('kelas.rombel')->groupBy('kelas.rombel');
+        }
+
+        if ($hasGuruTabel && $hasKelasGuru && Schema::hasColumn('anggota_kelas', 'id_guru')) {
+            $query->addSelect('kelas.id_guru')
+                ->selectRaw('COALESCE(MAX(g_kelas.nama_guru), MAX(g_ak.nama_guru)) AS nama_guru')
+                ->groupBy('kelas.id_guru');
+        } elseif ($hasGuruTabel && $hasKelasGuru) {
+            $query->addSelect('kelas.id_guru')
+                ->selectRaw('MAX(g_kelas.nama_guru) AS nama_guru')
+                ->groupBy('kelas.id_guru');
+        } elseif ($hasGuruTabel && Schema::hasColumn('anggota_kelas', 'id_guru')) {
+            $query->selectRaw('NULL AS id_guru')
+                ->selectRaw('MAX(g_ak.nama_guru) AS nama_guru');
+        } else {
+            $query->selectRaw('NULL AS id_guru')
+                ->selectRaw('NULL AS nama_guru');
         }
 
         if (! $ctx['isSuperAdmin']) {
@@ -205,27 +194,34 @@ class KelasController extends Controller
         }
 
         if (! empty($filters['search'])) {
-            $query->where('kelas.nama_kelas', 'like', '%' . $filters['search'] . '%');
+            $keyword = '%' . trim((string) $filters['search']) . '%';
+            $query->where(function ($q) use ($keyword, $hasGuruTabel, $hasKelasGuru) {
+                $q->where('kelas.nama_kelas', 'like', $keyword)
+                    ->orWhere('jurusan.nama_jurusan', 'like', $keyword);
+
+                if ($hasGuruTabel && Schema::hasColumn('anggota_kelas', 'id_guru')) {
+                    $q->orWhere('g_ak.nama_guru', 'like', $keyword);
+                }
+                if ($hasGuruTabel && $hasKelasGuru) {
+                    $q->orWhere('g_kelas.nama_guru', 'like', $keyword);
+                }
+            });
         }
 
-        $sudahBerlangsung = $tanggal->lte(Carbon::today());
-
-        $rows = $query->get()->map(function ($row) use ($sudahBerlangsung) {
-            $row->total  = (int) $row->total;
-            $row->hadir  = $sudahBerlangsung ? (int) $row->hadir : 0;
-            $row->izin   = $sudahBerlangsung ? (int) $row->izin : 0;
-            $row->alpa   = $sudahBerlangsung ? max($row->total - $row->hadir - $row->izin, 0) : 0;
-            $row->persen = ($sudahBerlangsung && $row->total > 0)
-                ? (int) round($row->hadir / $row->total * 100)
-                : 0;
+        $rows = $query->get()->map(function ($row) use ($hasKelasJurusan) {
+            $row->id_jurusan = $hasKelasJurusan
+                ? ($row->id_jurusan ?? $row->relasi_id_jurusan)
+                : $row->relasi_id_jurusan;
+            $row->jumlah_siswa = (int) $row->jumlah_siswa;
+            $row->nama_wali_kelas = $row->nama_guru ?: '-';
 
             return $row;
         });
 
         return match ($filters['urutan']) {
-            'terendah'  => $rows->sortBy([['persen', 'asc'], ['nama_kelas', 'asc']])->values(),
-            'tertinggi' => $rows->sortBy([['persen', 'desc'], ['nama_kelas', 'asc']])->values(),
-            default     => $rows->sortBy('nama_kelas', SORT_NATURAL)->values(),
+            'jumlah_siswa' => $rows->sortBy([['jumlah_siswa', 'desc'], ['nama_kelas', 'asc']])->values(),
+            'jurusan'      => $rows->sortBy([['nama_jurusan', 'asc'], ['nama_kelas', 'asc']])->values(),
+            default        => $rows->sortBy('nama_kelas', SORT_NATURAL)->values(),
         };
     }
 
@@ -242,24 +238,30 @@ class KelasController extends Controller
             });
     }
 
+    private function guruList(array $ctx): Collection
+    {
+        if (! Schema::hasTable('guru')) {
+            return collect();
+        }
+
+        return DB::table('guru')
+            ->when(! $ctx['isSuperAdmin'], fn ($q) => $q->where('id_sekolah', $ctx['idSekolah']))
+            ->orderBy('nama_guru')
+            ->get(['id_guru', 'nama_guru', 'id_sekolah']);
+    }
+
     public function index(Request $request)
     {
         $ctx     = $this->authContext();
-        $filters = $this->validatedFilters($request, $ctx);
-        $tanggal = Carbon::parse($filters['tanggal']);
+        $filters = $this->validatedFilters($request);
 
-        $semuaKelas = $this->rekapKelas($filters, $ctx);
+        $semuaKelas = $this->daftarKelas($filters, $ctx);
 
         $ringkasan = [
-            'kelas' => $semuaKelas->count(),
-            'siswa' => $semuaKelas->sum('total'),
-            'hadir' => $semuaKelas->sum('hadir'),
-            'izin'  => $semuaKelas->sum('izin'),
-            'alpa'  => $semuaKelas->sum('alpa'),
+            'kelas'      => $semuaKelas->count(),
+            'siswa'      => $semuaKelas->sum('jumlah_siswa'),
+            'wali_kelas' => $semuaKelas->filter(fn ($k) => ! empty($k->nama_guru))->count(),
         ];
-        $ringkasan['persen'] = $ringkasan['siswa'] > 0 && $tanggal->lte(Carbon::today())
-            ? (int) round($ringkasan['hadir'] / $ringkasan['siswa'] * 100)
-            : 0;
 
         $page = LengthAwarePaginator::resolveCurrentPage();
         $kelasList = new LengthAwarePaginator(
@@ -274,10 +276,8 @@ class KelasController extends Controller
             'kelasList'    => $kelasList,
             'ringkasan'    => $ringkasan,
             'filters'      => $filters,
-            'tanggal'      => $tanggal,
-            'isHariIni'    => $tanggal->isToday(),
-            'isMasaDepan'  => $tanggal->isFuture(),
             'jurusanList'  => $this->jurusanList($ctx),
+            'guruList'     => $this->guruList($ctx),
             'sekolahList'  => $ctx['isSuperAdmin']
                 ? DB::table('sekolah')->orderBy('nama_sekolah')->get()
                 : collect(),
@@ -299,8 +299,14 @@ class KelasController extends Controller
             $jurusanExistsRule = $jurusanExistsRule->where('id_sekolah', $idSekolah);
         }
 
+        $guruExistsRule = Rule::exists('guru', 'id_guru');
+        if ($idSekolah > 0) {
+            $guruExistsRule = $guruExistsRule->where('id_sekolah', $idSekolah);
+        }
+
         $validated = $request->validate([
             'id_jurusan'    => ['required', $jurusanExistsRule],
+            'id_guru'       => ['nullable', $guruExistsRule],
             'tingkat_kelas' => ['required', Rule::in(self::TINGKAT)],
             'rombel'        => ['nullable', 'string', 'max:20'],
             'nama_kelas'    => [
@@ -312,14 +318,14 @@ class KelasController extends Controller
         ], [
             'id_jurusan.required' => 'Jurusan wajib dipilih.',
             'id_jurusan.exists'   => 'Jurusan tidak ditemukan untuk sekolah ini.',
+            'id_guru.exists'      => 'Wali kelas tidak ditemukan untuk sekolah ini.',
             'nama_kelas.unique'   => 'Nama kelas ini sudah terdaftar di sekolah Anda.',
         ]);
 
         if ($idSekolah <= 0) {
             return back()
                 ->withErrors(['nama_kelas' => 'Akun Anda belum terhubung dengan sekolah mana pun.'])
-                ->withInput()
-                ->with('buka_modal_tambah', true);
+                ->withInput();
         }
 
         $jurusan = DB::table('jurusan')
@@ -331,7 +337,6 @@ class KelasController extends Controller
 
         $singkatan = $this->ekstrakSingkatanJurusan($jurusan);
 
-        // Jika nama_kelas tidak diisi manual, susun otomatis dari tingkat + singkatan jurusan + rombel
         $namaKelas = trim((string) ($validated['nama_kelas'] ?? ''));
         if ($namaKelas === '') {
             $bagian = array_filter([
@@ -353,6 +358,8 @@ class KelasController extends Controller
                 ->withInput();
         }
 
+        $idGuru = ! empty($validated['id_guru']) ? (int) $validated['id_guru'] : null;
+
         $insertData = [
             'nama_kelas'    => $namaKelas,
             'tingkat_kelas' => $validated['tingkat_kelas'],
@@ -364,22 +371,202 @@ class KelasController extends Controller
             $insertData['id_jurusan'] = (int) $jurusan->id_jurusan;
         }
 
+        if (Schema::hasColumn('kelas', 'rombel')) {
+            $insertData['rombel'] = trim((string) ($validated['rombel'] ?? '')) ?: null;
+        }
+
+        if (Schema::hasColumn('kelas', 'id_guru')) {
+            $insertData['id_guru'] = $idGuru;
+        }
+
         DB::table('kelas')->insert($insertData);
 
         return redirect()
-            ->route('admin.kelas')
+            ->route('admin.kelas', ['tingkat' => $validated['tingkat_kelas']])
             ->with('success', "Kelas {$namaKelas} berhasil dibuat dengan jurusan {$jurusan->nama_jurusan}.");
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        $ctx = $this->authContext();
+
+        $kelas = DB::table('kelas')
+            ->where('id_kelas', $id)
+            ->when(! $ctx['isSuperAdmin'], fn ($q) => $q->where('id_sekolah', $ctx['idSekolah']))
+            ->first();
+
+        abort_if(! $kelas, 404);
+
+        $idSekolah = $ctx['isSuperAdmin'] && $request->filled('id_sekolah')
+            ? (int) $request->input('id_sekolah')
+            : (int) $kelas->id_sekolah;
+
+        $jurusanExistsRule = Rule::exists('jurusan', 'id_jurusan');
+        if ($idSekolah > 0) {
+            $jurusanExistsRule = $jurusanExistsRule->where('id_sekolah', $idSekolah);
+        }
+
+        $guruExistsRule = Rule::exists('guru', 'id_guru');
+        if ($idSekolah > 0) {
+            $guruExistsRule = $guruExistsRule->where('id_sekolah', $idSekolah);
+        }
+
+        $validated = $request->validate([
+            'id_jurusan'    => ['required', $jurusanExistsRule],
+            'id_guru'       => ['nullable', $guruExistsRule],
+            'tingkat_kelas' => ['required', Rule::in(self::TINGKAT)],
+            'rombel'        => ['nullable', 'string', 'max:20'],
+            'nama_kelas'    => [
+                'nullable', 'string', 'max:50',
+                Rule::unique('kelas', 'nama_kelas')
+                    ->where('id_sekolah', $idSekolah)
+                    ->ignore($id, 'id_kelas'),
+            ],
+            'angkatan'      => ['nullable', 'string', 'max:10'],
+            'id_sekolah'    => [Rule::requiredIf($ctx['isSuperAdmin']), 'nullable', 'exists:sekolah,id_sekolah'],
+        ], [
+            'id_jurusan.required' => 'Jurusan wajib dipilih.',
+            'id_jurusan.exists'   => 'Jurusan tidak ditemukan untuk sekolah ini.',
+            'id_guru.exists'      => 'Wali kelas tidak ditemukan untuk sekolah ini.',
+            'nama_kelas.unique'   => 'Nama kelas ini sudah terdaftar di sekolah ini.',
+        ]);
+
+        $jurusan = DB::table('jurusan')
+            ->where('id_jurusan', $validated['id_jurusan'])
+            ->where('id_sekolah', $idSekolah)
+            ->first();
+
+        abort_if(! $jurusan, 404);
+
+        $singkatan = $this->ekstrakSingkatanJurusan($jurusan);
+
+        $namaKelas = trim((string) ($validated['nama_kelas'] ?? ''));
+        if ($namaKelas === '') {
+            $bagian = array_filter([
+                trim((string) $validated['tingkat_kelas']),
+                $singkatan,
+                trim((string) ($validated['rombel'] ?? '')),
+            ]);
+            $namaKelas = implode(' ', $bagian);
+        }
+
+        $duplikatNama = DB::table('kelas')
+            ->where('id_sekolah', $idSekolah)
+            ->where('nama_kelas', $namaKelas)
+            ->where('id_kelas', '<>', $id)
+            ->exists();
+
+        if ($duplikatNama) {
+            return back()
+                ->withErrors(['nama_kelas' => "Nama kelas '{$namaKelas}' sudah terdaftar di sekolah ini."])
+                ->withInput(array_merge($request->all(), [
+                    '_form'    => 'edit_kelas',
+                    'id_kelas' => $id,
+                ]));
+        }
+
+        $idGuru = ! empty($validated['id_guru']) ? (int) $validated['id_guru'] : null;
+
+        $updateData = [
+            'id_sekolah'    => $idSekolah,
+            'nama_kelas'    => $namaKelas,
+            'tingkat_kelas' => $validated['tingkat_kelas'],
+            'angkatan'      => $validated['angkatan'] ?? null,
+        ];
+
+        if (Schema::hasColumn('kelas', 'id_jurusan')) {
+            $updateData['id_jurusan'] = (int) $jurusan->id_jurusan;
+        }
+
+        if (Schema::hasColumn('kelas', 'rombel')) {
+            $updateData['rombel'] = trim((string) ($validated['rombel'] ?? '')) ?: null;
+        }
+
+        if (Schema::hasColumn('kelas', 'id_guru')) {
+            $updateData['id_guru'] = $idGuru;
+        }
+
+        DB::transaction(function () use ($id, $kelas, $idSekolah, $updateData, $jurusan, $idGuru) {
+            DB::table('kelas')
+                ->where('id_kelas', $id)
+                ->update($updateData);
+
+            $anggotaUpdate = ['id_sekolah' => $idSekolah];
+            if (Schema::hasColumn('anggota_kelas', 'id_jurusan')) {
+                $anggotaUpdate['id_jurusan'] = (int) $jurusan->id_jurusan;
+            }
+            if (Schema::hasColumn('anggota_kelas', 'id_guru')) {
+                $anggotaUpdate['id_guru'] = $idGuru;
+            }
+
+            DB::table('anggota_kelas')
+                ->where('id_kelas', $id)
+                ->where('id_sekolah', $kelas->id_sekolah)
+                ->update($anggotaUpdate);
+        });
+
+        return redirect()
+            ->route('admin.kelas', ['tingkat' => $validated['tingkat_kelas']])
+            ->with('success', "Kelas {$namaKelas} berhasil diperbarui.");
+    }
+
+    public function destroy(int $id): RedirectResponse
+    {
+        $ctx = $this->authContext();
+
+        $kelas = DB::table('kelas')
+            ->where('id_kelas', $id)
+            ->when(! $ctx['isSuperAdmin'], fn ($q) => $q->where('id_sekolah', $ctx['idSekolah']))
+            ->first();
+
+        abort_if(! $kelas, 404);
+
+        $namaKelas = $kelas->nama_kelas;
+        $tingkat   = $kelas->tingkat_kelas;
+
+        DB::transaction(function () use ($id, $kelas) {
+            $anggotaIds = DB::table('anggota_kelas')
+                ->where('id_kelas', $id)
+                ->where('id_sekolah', $kelas->id_sekolah)
+                ->pluck('id_anggota_kelas');
+
+            if ($anggotaIds->isNotEmpty()) {
+                if (Schema::hasTable('absensi')) {
+                    DB::table('absensi')->whereIn('id_anggota_kelas', $anggotaIds)->delete();
+                }
+                if (Schema::hasTable('izin')) {
+                    DB::table('izin')->whereIn('id_anggota_kelas', $anggotaIds)->delete();
+                }
+                DB::table('anggota_kelas')
+                    ->whereIn('id_anggota_kelas', $anggotaIds)
+                    ->delete();
+            }
+
+            DB::table('kelas')
+                ->where('id_kelas', $id)
+                ->where('id_sekolah', $kelas->id_sekolah)
+                ->delete();
+        });
+
+        return redirect()
+            ->route('admin.kelas', array_filter(['tingkat' => $tingkat]))
+            ->with('success', "Kelas {$namaKelas} berhasil dihapus.");
     }
 
     public function show(Request $request, int $id)
     {
         $ctx = $this->authContext();
         $hasKelasJurusan = Schema::hasColumn('kelas', 'id_jurusan');
+        $hasKelasGuru = Schema::hasColumn('kelas', 'id_guru');
 
         $kelasQuery = DB::table('kelas')
             ->when($hasKelasJurusan, function ($q) {
                 $q->leftJoin('jurusan', 'jurusan.id_jurusan', '=', 'kelas.id_jurusan')
                     ->addSelect('jurusan.nama_jurusan', 'jurusan.singkatan');
+            })
+            ->when($hasKelasGuru, function ($q) {
+                $q->leftJoin('guru as gk', 'gk.id_guru', '=', 'kelas.id_guru')
+                    ->addSelect('gk.nama_guru as wali_kelas_kelas');
             })
             ->where('kelas.id_kelas', $id)
             ->when(! $ctx['isSuperAdmin'], fn ($q) => $q->where('kelas.id_sekolah', $ctx['idSekolah']))
@@ -420,12 +607,15 @@ class KelasController extends Controller
         $namaJurusanKelas = $kelas->nama_jurusan
             ?? $siswa->pluck('nama_jurusan')->filter()->first();
 
+        $waliKelas = ($kelas->wali_kelas_kelas ?? null)
+            ?? $siswa->pluck('nama_guru')->filter()->first();
+
         return view('admin.kelas.show', [
             'kelas'      => $kelas,
             'siswa'      => $siswa,
             'calonSiswa' => $calonSiswa,
             'jurusan'    => $namaJurusanKelas,
-            'waliKelas'  => $siswa->pluck('nama_guru')->filter()->first(),
+            'waliKelas'  => $waliKelas,
         ]);
     }
 
@@ -457,7 +647,6 @@ class KelasController extends Controller
             ->unique()
             ->values();
 
-        // Pastikan hanya siswa yang terdaftar di sekolah yang sama dengan kelas
         $validSiswaIds = DB::table('siswa')
             ->where('id_sekolah', $idSekolah)
             ->whereIn('id_siswa', $requestedIds)
@@ -467,7 +656,6 @@ class KelasController extends Controller
             return back()->withErrors(['siswa_ids' => 'Tidak ada siswa valid dari sekolah ini yang dipilih.']);
         }
 
-        // Hindari duplikasi jika siswa sudah menjadi anggota di kelas ini
         $existingIds = DB::table('anggota_kelas')
             ->where('id_kelas', $kelas->id_kelas)
             ->where('id_sekolah', $idSekolah)
@@ -476,6 +664,7 @@ class KelasController extends Controller
             ->flip();
 
         $idJurusan = Schema::hasColumn('kelas', 'id_jurusan') ? ($kelas->id_jurusan ?? null) : null;
+        $idGuru = Schema::hasColumn('kelas', 'id_guru') ? ($kelas->id_guru ?? null) : null;
 
         $rowsToInsert = [];
         foreach ($validSiswaIds as $idSiswa) {
@@ -488,7 +677,7 @@ class KelasController extends Controller
                 'id_siswa'   => (int) $idSiswa,
                 'id_jurusan' => $idJurusan,
                 'id_sekolah' => $idSekolah,
-                'id_guru'    => $kelas->id_guru ?? null,
+                'id_guru'    => $idGuru,
             ];
         }
 
@@ -529,27 +718,28 @@ class KelasController extends Controller
     public function export(Request $request)
     {
         $ctx     = $this->authContext();
-        $filters = $this->validatedFilters($request, $ctx);
-        $rows    = $this->rekapKelas($filters, $ctx);
-        $isHariIni = Carbon::parse($filters['tanggal'])->isToday();
+        $filters = $this->validatedFilters($request);
+        $rows    = $this->daftarKelas($filters, $ctx);
 
-        $namaFile = 'rekap-kelas-' . $filters['tanggal'] . '.csv';
+        $namaFile = 'daftar-kelas-' . now()->toDateString() . '.csv';
 
-        return response()->streamDownload(function () use ($rows, $filters, $isHariIni) {
+        return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
 
-            fputcsv($out, ['Tanggal', $filters['tanggal']], ';');
-            fputcsv($out, [], ';');
             fputcsv($out, [
-                'No', 'Nama Kelas', 'Jurusan', 'Jumlah Siswa', 'Hadir', 'Izin / Sakit',
-                $isHariIni ? 'Belum Hadir' : 'Alpa', 'Kehadiran (%)',
+                'No', 'Nama Kelas', 'Tingkat', 'Jurusan', 'Wali Kelas', 'Angkatan', 'Jumlah Siswa',
             ], ';');
 
             foreach ($rows as $i => $row) {
                 fputcsv($out, [
-                    $i + 1, $row->nama_kelas, $row->nama_jurusan ?? '-', $row->total,
-                    $row->hadir, $row->izin, $row->alpa, $row->persen,
+                    $i + 1,
+                    $row->nama_kelas,
+                    $row->tingkat_kelas,
+                    $row->nama_jurusan ?? '-',
+                    $row->nama_wali_kelas,
+                    $row->angkatan ?? '-',
+                    $row->jumlah_siswa,
                 ], ';');
             }
 
