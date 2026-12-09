@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Superadmin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Pengaturan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -12,14 +11,6 @@ use Illuminate\View\View;
 
 class PengaturanController extends Controller
 {
-    // Kunci pengaturan umum beserta nilai bawaannya (dipakai bila belum tersimpan di tabel `pengaturan`).
-    private const BAWAAN_UMUM = [
-        'telepon' => null,
-        'email_kontak' => null,
-        'alamat' => null,
-        'email_notifikasi' => 'no-reply@sekolah.com',
-    ];
-
     public function index(): View
     {
         $disk = Storage::disk('local');
@@ -34,33 +25,7 @@ class PengaturanController extends Controller
             ->sortByDesc(fn (array $backup) => $backup['dibuat']->getTimestamp())
             ->values();
 
-        $pengaturanUmum = Pengaturan::ambilBanyak(self::BAWAAN_UMUM);
-
-        return view('superadmin.pengaturan.index', compact('daftarBackup', 'pengaturanUmum'));
-    }
-
-    public function updateUmum(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'telepon' => ['nullable', 'string', 'regex:/^[0-9+\-\s()]{6,20}$/'],
-            'email_kontak' => ['nullable', 'string', 'email', 'max:255'],
-            'alamat' => ['nullable', 'string', 'max:255'],
-            'email_notifikasi' => ['required', 'string', 'email', 'max:255'],
-        ], [
-            'telepon.regex' => 'Nomor telepon hanya boleh berisi angka, spasi, +, -, dan tanda kurung (6–20 karakter).',
-            'email_kontak.email' => 'Format email kontak tidak valid.',
-            'alamat.max' => 'Alamat maksimal 255 karakter.',
-            'email_notifikasi.required' => 'Email notifikasi wajib diisi.',
-            'email_notifikasi.email' => 'Format email notifikasi tidak valid.',
-        ]);
-
-        foreach ($validated as $kunci => $nilai) {
-            Pengaturan::simpan($kunci, $nilai);
-        }
-
-        return redirect()
-            ->route('superadmin.pengaturan')
-            ->with('success', 'Pengaturan umum berhasil disimpan.');
+        return view('superadmin.pengaturan.index', compact('daftarBackup'));
     }
 
     public function updateProfil(Request $request): RedirectResponse
