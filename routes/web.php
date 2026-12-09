@@ -49,6 +49,9 @@ Route::middleware('auth')->group(function () {
         // Kartu RFID
         Route::get('/kartu', [KartuRFIDController::class, 'index'])->name('admin.kartu-rfid');
         Route::post('/kartu/simpan', [KartuRFIDController::class, 'simpanRFID'])->name('admin.kartu.simpan');
+        Route::get('/kartu-rfid/{id}/edit', [KartuRFIDController::class, 'edit'])->name('admin.kartu.edit');
+        Route::put('/kartu-rfid/{id}/update', [KartuRFIDController::class, 'update'])->name('admin.kartu.update');
+        Route::delete('/kartu-rfid/{id}/hapus', [KartuRFIDController::class, 'hapus'])->name('admin.kartu.hapus');
 
         // Laporan
         Route::get('/laporan', [LaporanController::class, 'index'])->name('admin.laporan');

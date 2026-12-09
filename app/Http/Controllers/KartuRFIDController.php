@@ -20,14 +20,14 @@ class KartuRFIDController extends Controller
 
         return [
             'isSuperAdmin' => $isSuperAdmin,
-            'idSekolah'    => (int) ($user?->id_sekolah ?? 0),
+            'idSekolah' => (int) ($user?->id_sekolah ?? 0),
         ];
     }
 
     public function index(Request $request): View
     {
         $ctx = $this->authContext();
-        $hasSchoolFilter = ! $ctx['isSuperAdmin'];
+        $hasSchoolFilter = !$ctx['isSuperAdmin'];
 
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
@@ -35,7 +35,7 @@ class KartuRFIDController extends Controller
         ]);
 
         $baseSiswa = Siswa::query()
-            ->when($hasSchoolFilter, fn ($q) => $q->where('id_sekolah', $ctx['idSekolah']));
+            ->when($hasSchoolFilter, fn($q) => $q->where('id_sekolah', $ctx['idSekolah']));
 
         $kartuAktif = (clone $baseSiswa)
             ->whereNotNull('rfid_code')
@@ -44,7 +44,7 @@ class KartuRFIDController extends Controller
             ->count();
 
         $kartuHilang = DB::table('kartu_rfid')
-            ->when($hasSchoolFilter, fn ($q) => $q->where('id_sekolah', $ctx['idSekolah']))
+            ->when($hasSchoolFilter, fn($q) => $q->where('id_sekolah', $ctx['idSekolah']))
             ->where('status_kartu', 'hilang')
             ->count();
 
@@ -60,7 +60,7 @@ class KartuRFIDController extends Controller
         $hasMatchingLostCard = false;
         if ($search !== '') {
             $hasMatchingLostCard = DB::table('kartu_rfid')
-                ->when($hasSchoolFilter, fn ($q) => $q->where('id_sekolah', $ctx['idSekolah']))
+                ->when($hasSchoolFilter, fn($q) => $q->where('id_sekolah', $ctx['idSekolah']))
                 ->where('status_kartu', 'hilang')
                 ->where('rfid_code', 'like', "%{$search}%")
                 ->exists();
@@ -86,7 +86,7 @@ class KartuRFIDController extends Controller
                 ->leftJoin('anggota_kelas as ak', 'ak_latest.max_id_ak', '=', 'ak.id_anggota_kelas')
                 ->leftJoin('kelas as k', 'ak.id_kelas', '=', 'k.id_kelas')
                 ->where('kr.status_kartu', 'hilang')
-                ->when($hasSchoolFilter, fn ($q) => $q->where('kr.id_sekolah', $ctx['idSekolah']))
+                ->when($hasSchoolFilter, fn($q) => $q->where('kr.id_sekolah', $ctx['idSekolah']))
                 ->select(
                     'kr.id_kartu',
                     'kr.rfid_code',
@@ -139,7 +139,7 @@ class KartuRFIDController extends Controller
             ->get(['id_siswa', 'nama_siswa', 'nis']);
 
         $kartuTersedia = DB::table('kartu_rfid')
-            ->when($hasSchoolFilter, fn ($q) => $q->where('id_sekolah', $ctx['idSekolah']))
+            ->when($hasSchoolFilter, fn($q) => $q->where('id_sekolah', $ctx['idSekolah']))
             ->where('status_kartu', 'belum_dipasangkan')
             ->orderBy('rfid_code')
             ->pluck('rfid_code');
@@ -156,10 +156,120 @@ class KartuRFIDController extends Controller
         ));
     }
 
+    public function edit($id): View
+    {
+        $ctx = $this->authContext();
+
+        $siswa = Siswa::query()
+            ->when(
+                !$ctx['isSuperAdmin'],
+                fn($q) => $q->where('id_sekolah', $ctx['idSekolah'])
+            )
+            ->findOrFail($id);
+
+        return view('admin.kartu-rfid-edit', compact('siswa'));
+    }
+
+    public function update(Request $request, $id): RedirectResponse
+    {
+        $ctx = $this->authContext();
+        $hasSchoolFilter = !$ctx['isSuperAdmin'];
+
+        $siswa = Siswa::query()
+            ->when(
+                $hasSchoolFilter,
+                fn($q) => $q->where('id_sekolah', $ctx['idSekolah'])
+            )
+            ->findOrFail($id);
+
+        $data = $request->validate([
+            'rfid_code' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('siswa', 'rfid_code')
+                    ->ignore($siswa->id_siswa, 'id_siswa'),
+            ],
+        ], [
+            'rfid_code.required' => 'Kode RFID wajib diisi.',
+            'rfid_code.unique' => 'Kode RFID sudah digunakan siswa lain.',
+        ]);
+
+        $rfidCode = trim($data['rfid_code']);
+
+        // Periksa apakah kartu berstatus hilang
+        $kartuHilang = DB::table('kartu_rfid')
+            ->where('rfid_code', $rfidCode)
+            ->where('status_kartu', 'hilang')
+            ->when(
+                $hasSchoolFilter,
+                fn($q) => $q->where('id_sekolah', $ctx['idSekolah'])
+            )
+            ->exists();
+
+        if ($kartuHilang) {
+            return back()
+                ->withErrors([
+                    'rfid_code' => 'Kartu RFID ini berstatus hilang/diblokir.'
+                ])
+                ->withInput();
+        }
+
+        DB::transaction(function () use ($siswa, $rfidCode, $ctx, $hasSchoolFilter) {
+
+            $kodeLama = $siswa->rfid_code;
+
+            // Lepaskan status aktif kartu lama
+            if ($kodeLama && $kodeLama !== $rfidCode) {
+                DB::table('kartu_rfid')
+                    ->where('rfid_code', $kodeLama)
+                    ->where('status_kartu', 'aktif')
+                    ->when(
+                        $hasSchoolFilter,
+                        fn($q) => $q->where('id_sekolah', $ctx['idSekolah'])
+                    )
+                    ->update([
+                        'status_kartu' => 'belum_dipasangkan'
+                    ]);
+            }
+
+            // Perbarui kode RFID siswa
+            $siswa->rfid_code = $rfidCode;
+            $siswa->save();
+
+            // Periksa kartu pada tabel kartu_rfid
+            $kartu = DB::table('kartu_rfid')
+                ->where('rfid_code', $rfidCode)
+                ->when(
+                    $hasSchoolFilter,
+                    fn($q) => $q->where('id_sekolah', $ctx['idSekolah'])
+                )
+                ->first();
+
+            if ($kartu) {
+                DB::table('kartu_rfid')
+                    ->where('id_kartu', $kartu->id_kartu)
+                    ->update([
+                        'status_kartu' => 'aktif'
+                    ]);
+            } else {
+                DB::table('kartu_rfid')->insert([
+                    'rfid_code' => $rfidCode,
+                    'status_kartu' => 'aktif',
+                    'id_sekolah' => (int) $siswa->id_sekolah,
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('admin.kartu-rfid')
+            ->with('success', 'Kartu RFID berhasil diperbarui.');
+    }
+
     public function simpanRFID(Request $request): RedirectResponse
     {
         $ctx = $this->authContext();
-        $hasSchoolFilter = ! $ctx['isSuperAdmin'];
+        $hasSchoolFilter = !$ctx['isSuperAdmin'];
 
         $siswaRule = Rule::exists('siswa', 'id_siswa');
         if ($hasSchoolFilter) {
@@ -167,7 +277,7 @@ class KartuRFIDController extends Controller
         }
 
         $data = $request->validate([
-            'id_siswa'  => ['required', 'integer', $siswaRule],
+            'id_siswa' => ['required', 'integer', $siswaRule],
             'rfid_code' => ['required', 'string', 'max:50', Rule::unique('siswa', 'rfid_code')],
         ], [
             'rfid_code.unique' => 'Kode RFID ini sudah dipasangkan ke siswa lain.',
@@ -203,13 +313,56 @@ class KartuRFIDController extends Controller
                     ->update(['status_kartu' => 'aktif']);
             } elseif ($idSekolahKartu > 0) {
                 DB::table('kartu_rfid')->insert([
-                    'rfid_code'    => $rfidCode,
+                    'rfid_code' => $rfidCode,
                     'status_kartu' => 'aktif',
-                    'id_sekolah'   => $idSekolahKartu,
+                    'id_sekolah' => $idSekolahKartu,
                 ]);
             }
         });
 
         return back()->with('success', 'Kartu RFID berhasil dipasangkan.');
     }
+
+    public function hapus($id): RedirectResponse
+    {
+        $ctx = $this->authContext();
+        $hasSchoolFilter = !$ctx['isSuperAdmin'];
+
+        $siswa = Siswa::query()
+            ->when(
+                $hasSchoolFilter,
+                fn($q) => $q->where('id_sekolah', $ctx['idSekolah'])
+            )
+            ->findOrFail($id);
+
+        if (empty($siswa->rfid_code)) {
+            return back()->with('error', 'Siswa belum memiliki kartu RFID.');
+        }
+
+        DB::transaction(function () use ($siswa, $ctx, $hasSchoolFilter) {
+
+            $kodeLama = $siswa->rfid_code;
+
+            // Hapus hubungan kartu dengan siswa
+            $siswa->rfid_code = null;
+            $siswa->save();
+
+            // Kembalikan status kartu menjadi belum dipasangkan
+            DB::table('kartu_rfid')
+                ->where('rfid_code', $kodeLama)
+                ->where('status_kartu', 'aktif')
+                ->when(
+                    $hasSchoolFilter,
+                    fn($q) => $q->where('id_sekolah', $ctx['idSekolah'])
+                )
+                ->update([
+                    'status_kartu' => 'belum_dipasangkan'
+                ]);
+        });
+
+        return redirect()
+            ->route('admin.kartu-rfid')
+            ->with('success', 'Kartu RFID berhasil dilepas dari siswa.');
+    }
+
 }
