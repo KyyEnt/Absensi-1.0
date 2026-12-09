@@ -103,6 +103,26 @@
                         @endif
                     </a>
 
+                    <!-- Menu Pesan Pendaftaran -->
+                     @php
+                        $jumlahPesanPending = \App\Models\PesanPendaftaran::where('status', 'pending')->count();
+                    @endphp
+
+                    <a href="{{ route('superadmin.pesan') }}"
+                    class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->routeIs('superadmin.pesan*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="inbox" class="w-5 h-5"></i>
+                            <span>Pesan</span>
+                        </div>
+                        @if ($jumlahPesanPending > 0)
+                            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">
+                                {{ $jumlahPesanPending }}
+                            </span>
+                        @elseif (request()->routeIs('superadmin.pesan*'))
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
+                        @endif
+                    </a>
+                    
                     <!-- Menu Pengaturan -->
                     <a href="{{ route('superadmin.pengaturan') }}"
                         class="w-full px-4 py-2.5 rounded-lg text-sm font-medium transition border flex items-center justify-between {{ request()->routeIs('superadmin.pengaturan*') ? 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-transparent' }}">

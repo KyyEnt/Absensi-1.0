@@ -15,6 +15,7 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\ProfilSekolahController;
 use App\Http\Controllers\SiswaController;
 use App\Http\Controllers\JurusanController;
+use App\Http\Controllers\Superadmin\PesanController;
 use App\Models\Paket;
 use Illuminate\Support\Facades\Route;
 
@@ -112,6 +113,11 @@ Route::middleware('auth')->group(function () {
 
         // Log Sistem
         Route::get('/log', fn () => view('superadmin.log.index'))->name('superadmin.log');
+
+        // Pesan Pendaftaran
+        Route::get('/pesan', [PesanController::class, 'index'])->name('superadmin.pesan');
+        Route::patch('/pesan/{id}/setujui', [PesanController::class, 'setujui'])->whereNumber('id')->name('superadmin.pesan.setujui');
+        Route::patch('/pesan/{id}/tolak', [PesanController::class, 'tolak'])->whereNumber('id')->name('superadmin.pesan.tolak');
 
         // Pengaturan
         Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('superadmin.pengaturan');
