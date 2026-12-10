@@ -92,9 +92,11 @@
                                     <div class="flex justify-center gap-2">
                                         @if (!$modeHilang && !empty($row->rfid_code))
                                             <a href="{{ route('admin.kartu.edit', $row->id_siswa) }}"
-                                                class="px-3 py-1.5 bg-yellow-500 text-white rounded-lg text-xs">
+                                                class="btn-edit-kelas px-3 py-1.5 text-xs font-medium border border-blue-200 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition cursor-pointer">
                                                 Edit
                                             </a>
+
+                                            
 
                                             <form action="{{ route('admin.kartu.hapus', $row->id_siswa) }}" method="POST"
                                                 onsubmit="return confirm('Yakin ingin menghapus kartu RFID?')">
@@ -102,7 +104,7 @@
                                                 @method('DELETE')
 
                                                 <button type="submit"
-                                                    class="px-3 py-1.5 bg-red-600 text-white rounded-lg text-xs">
+                                                    class="px-3 py-1.5 text-xs font-medium border border-red-200 rounded-lg bg-white text-red-600 hover:bg-red-50 transition cursor-pointer">
                                                     Hapus
                                                 </button>
                                             </form>
@@ -139,7 +141,7 @@
                         {{ session('error') }}
                     </div>
                 @endif
-                    
+
 
                 @if ($errors->any())
                     <div class="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm">

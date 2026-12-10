@@ -365,4 +365,22 @@ class KartuRFIDController extends Controller
             ->with('success', 'Kartu RFID berhasil dilepas dari siswa.');
     }
 
+    public function nonaktifkan($idKartu)
+    {
+        $affected = DB::table('kartu_rfid') // sesuaikan nama tabel kartu milikmu
+            ->where('id_kartu', $idKartu)
+            ->update([
+                'status_kartu' => 'hilang',
+            ]);
+
+        if ($affected === 0) {
+            return redirect()
+                ->route('admin.kartu-rfid')
+                ->with('error', 'Data kartu RFID tidak ditemukan.');
+        }
+
+        return redirect()
+            ->route('admin.kartu-rfid')
+            ->with('success', 'Kartu RFID berhasil dinonaktifkan (status: hilang/diblokir).');
+    }
 }

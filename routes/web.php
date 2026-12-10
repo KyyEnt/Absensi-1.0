@@ -52,6 +52,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/kartu-rfid/{id}/edit', [KartuRFIDController::class, 'edit'])->name('admin.kartu.edit');
         Route::put('/kartu-rfid/{id}/update', [KartuRFIDController::class, 'update'])->name('admin.kartu.update');
         Route::delete('/kartu-rfid/{id}/hapus', [KartuRFIDController::class, 'hapus'])->name('admin.kartu.hapus');
+        Route::patch('/admin/kartu/{id_kartu}/nonaktifkan', [KartuRfidController::class, 'nonaktifkan'])->name('admin.kartu.nonaktifkan');
 
         // Laporan
         Route::get('/laporan', [LaporanController::class, 'index'])->name('admin.laporan');
@@ -70,7 +71,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/kelas/{id}/anggota/{idAnggotaKelas}', [KelasController::class, 'removeAnggota'])
             ->whereNumber(['id', 'idAnggotaKelas'])
             ->name('admin.kelas.anggota.destroy');
-        Route::get('/kelasv2', fn () => redirect()->route('admin.kelas'))->name('admin.kelasv2');
+        Route::get('/kelasv2', fn() => redirect()->route('admin.kelas'))->name('admin.kelasv2');
 
         // Jurusan (dikelola dari halaman Kelas)
         Route::post('/jurusan', [JurusanController::class, 'store'])->name('admin.jurusan.store');
@@ -85,6 +86,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/izin', [IzinController::class, 'index'])->name('admin.izin.index');
         Route::post('/izin', [IzinController::class, 'store'])->name('admin.izin.store');
+        Route::get('/izin/{id}/edit', [IzinController::class, 'edit'])->whereNumber('id')->name('admin.izin.edit');
         Route::patch('/izin/{id}/status', [IzinController::class, 'updateStatus'])->whereNumber('id')->name('admin.izin.status');
         Route::delete('/izin/{id}', [IzinController::class, 'destroy'])->whereNumber('id')->name('admin.izin.destroy');
 
@@ -99,7 +101,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:super_admin')->prefix('superadmin')->group(function () {
-        Route::get('/dashboard', fn () => view('superadmin.dashboard'))->name('superadmin.dashboard');
+        Route::get('/dashboard', fn() => view('superadmin.dashboard'))->name('superadmin.dashboard');
 
         // Admin Sekolah
         Route::get('/admin-sekolah', [AdminSekolahController::class, 'index'])->name('superadmin.admin-sekolah');
@@ -120,7 +122,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/paket/{id}', [LanggananController::class, 'destroyPaket'])->name('superadmin.paket.destroy');
 
         // Log Sistem
-        Route::get('/log', fn () => view('superadmin.log.index'))->name('superadmin.log');
+        Route::get('/log', fn() => view('superadmin.log.index'))->name('superadmin.log');
 
         // Pesan Pendaftaran
         Route::get('/pesan', [PesanController::class, 'index'])->name('superadmin.pesan');
